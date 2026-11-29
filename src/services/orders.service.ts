@@ -3,6 +3,7 @@ import {
   ReconciliationFailure,
   reconciliationFailureReason,
 } from '@/utils/reconciliation.utils'
+import { isVisibleInOrderHistory } from '@/utils/response.utils'
 import { extractPaymentIntentFields } from '@/utils/stripe.utils'
 import { log } from '@/libs/logger'
 import { getStripe } from '@/libs/stripe'
@@ -30,7 +31,9 @@ const reconciliationRequestOptions = {
 export async function getUserOrders(
   user: Pick<User, 'email'>,
 ): Promise<Order[]> {
-  return await ordersDB.getOrdersByEmail(user.email)
+  const orders = await ordersDB.getOrdersByEmail(user.email)
+
+  return orders.filter(isVisibleInOrderHistory)
 }
 
 async function findOrLinkOrderForPaymentIntent(

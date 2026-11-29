@@ -39,6 +39,17 @@ export function orderResponse(order: Order) {
   }
 }
 
+/** User-facing order history includes paid orders and orders with a linked payment still processing. */
+export function isVisibleInOrderHistory(order: Order): boolean {
+  const hasPaymentIntent = Boolean(order.paymentId)
+  const isPaid = order.paidAt != null || order.paymentStatus === 'succeeded'
+
+  const isPaymentProcessing =
+    hasPaymentIntent && order.paymentStatus === 'processing'
+
+  return isPaid || isPaymentProcessing
+}
+
 /** Only admins need order soft-delete metadata. */
 export function cmsOrderResponse(order: Order) {
   return {

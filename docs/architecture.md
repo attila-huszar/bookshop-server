@@ -62,7 +62,7 @@ Users and orders support reversible CMS soft deletion. Deleted account emails re
 
 Stripe owns payment state. The browser's success display and CMS edits cannot mark an order paid. Once set, `paidAt` is never cleared or silently downgraded.
 
-Payment retrieval and terms acceptance require account authorization or the signed guest payment-session cookie. Account order history matches the account email, including guest purchases using that address; there is no explicit guest-claim workflow.
+Payment retrieval and terms acceptance require account authorization or the signed guest payment-session cookie. Account order history matches the account email, including guest purchases using that address. It shows paid orders and orders with a linked PaymentIntent that is processing. CMS retains checkout attempts for support and reconciliation.
 
 ### Terms publication and acceptance
 

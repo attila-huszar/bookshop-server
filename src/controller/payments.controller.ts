@@ -35,6 +35,7 @@ payments.post(API.payments.terms, async (c) => {
 })
 
 payments.get(API.payments.byId, async (c) => {
+  c.header('Cache-Control', 'no-store')
   const paymentId = c.req.param('paymentId')
   const { cookiePaymentId, userEmail } = c.get('paymentAccess') ?? {}
 

@@ -77,6 +77,31 @@ describe('Orders Service', () => {
     expect(result).toHaveLength(2)
     expect(result[0]?.id).toBe(2)
   })
+
+  it('shows paid and processing payments while omitting checkout attempts', async () => {
+    const processing = createOrder({ id: 8 })
+    const succeeded = createOrder({ id: 5, paymentStatus: 'succeeded' })
+    const recordedPayment = createOrder({
+      id: 2,
+      paymentStatus: 'requires_payment_method',
+      paidAt: new Date('2026-01-01'),
+    })
+
+    mockOrdersDB.getOrdersByEmail.mockResolvedValueOnce([
+      processing,
+      createOrder({ id: 7, paymentId: null }),
+      createOrder({ id: 6, paymentStatus: 'canceled' }),
+      succeeded,
+      createOrder({ id: 4, paymentStatus: 'requires_payment_method' }),
+      createOrder({ id: 3, paymentStatus: 'requires_action' }),
+      recordedPayment,
+      createOrder({ id: 1, paymentStatus: 'requires_confirmation' }),
+    ])
+
+    const result = await getUserOrders({ email: 'guest@example.com' })
+
+    expect(result).toEqual([processing, succeeded, recordedPayment])
+  })
 })
 
 describe('Order reconciliation', () => {
