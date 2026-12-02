@@ -219,9 +219,14 @@ export async function getBookSearchOptions(): Promise<{
   }
 }
 
-export async function getRecommendedBooks(): Promise<BookWithAuthor[]> {
+export async function sampleBooks(
+  limit: number,
+  query?: Pick<Book, 'featured'>,
+): Promise<BookWithAuthor[]> {
+  const filter = bookQueryBuilder(query)
   const records = await BookModel.aggregate<BookDocPopulatedWithAuthorName>([
-    { $sample: { size: 4 } },
+    ...(filter ? [{ $match: filter }] : []),
+    { $sample: { size: limit } },
   ])
 
   await BookModel.populate(records, { path: 'authorId', select: 'name' })

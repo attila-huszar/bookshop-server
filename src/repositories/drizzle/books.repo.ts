@@ -34,7 +34,7 @@ const {
   discount,
   discountPrice,
   topSellers,
-  newRelease,
+  featured,
   createdAt,
   updatedAt,
 } = booksTable
@@ -74,7 +74,7 @@ export async function getBooks(query?: BookQuery): Promise<{
       discount,
       discountPrice,
       topSellers,
-      newRelease,
+      featured,
       createdAt,
       updatedAt,
     })
@@ -104,7 +104,7 @@ export async function getBookById(
       discount,
       discountPrice,
       topSellers,
-      newRelease,
+      featured,
       createdAt,
       updatedAt,
     })
@@ -192,13 +192,17 @@ export async function getBookSearchOptions(): Promise<{
   }
 }
 
-export async function getRecommendedBooks(): Promise<BookWithAuthor[]> {
+export async function sampleBooks(
+  limit: number,
+  query?: Pick<Book, 'featured'>,
+): Promise<BookWithAuthor[]> {
   return await sqlite
     .select({ ...getTableColumns(booksTable), author: authorsTable.name })
     .from(booksTable)
     .leftJoin(authorsTable, eq(authorId, authorsTable.id))
+    .where(bookQueryBuilder(query))
     .orderBy(sql`random()`)
-    .limit(4)
+    .limit(limit)
 }
 
 export async function getImageUrls(): Promise<string[]> {

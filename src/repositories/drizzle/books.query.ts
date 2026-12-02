@@ -18,7 +18,7 @@ export function bookQueryBuilder(q?: BookQuery) {
     [c.publishYear, q.publishYear_lte, lte],
     [c.rating, q.rating_gte, gte],
     [c.rating, q.rating_lte, lte],
-    [c.newRelease, q.newRelease, eq],
+    [c.featured, q.featured, eq],
     [c.topSellers, q.topSellers, eq],
     [c.authorId, q.authorId, eq],
   ] as const

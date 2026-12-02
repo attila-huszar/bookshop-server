@@ -22,7 +22,7 @@ const book = {
   discount: 10,
   discountPrice: 999,
   topSellers: false,
-  newRelease: false,
+  featured: false,
 }
 
 beforeEach(() => {
@@ -35,7 +35,7 @@ beforeEach(() => {
   mockBooksDB.getBooks
     .mockReset()
     .mockResolvedValue({ booksRecords: [book], booksCount: 12 })
-  mockBooksDB.getRecommendedBooks.mockReset().mockResolvedValue([book])
+  mockBooksDB.sampleBooks.mockReset().mockResolvedValue([book])
 })
 
 afterEach(() => {
@@ -48,7 +48,7 @@ describe('books collection recommendations', () => {
     const results = (await response.json()) as unknown[]
 
     expect(response.status).toBe(200)
-    expect(mockBooksDB.getRecommendedBooks).toHaveBeenCalledTimes(1)
+    expect(mockBooksDB.sampleBooks.mock.calls).toEqual([[4]])
     expect(mockBooksDB.getBooks).not.toHaveBeenCalled()
     expect(response.headers.get('x-total-count')).toBe('1')
     expect(results).toMatchObject([
@@ -68,7 +68,7 @@ describe('books collection recommendations', () => {
       recommended: false,
       topSellers: true,
     })
-    expect(mockBooksDB.getRecommendedBooks).not.toHaveBeenCalled()
+    expect(mockBooksDB.sampleBooks).not.toHaveBeenCalled()
     expect(response.headers.get('x-total-count')).toBe('12')
   })
 
@@ -76,12 +76,12 @@ describe('books collection recommendations', () => {
     const response = await app.request('/api/books?recommended=anything')
 
     expect(response.status).toBe(400)
-    expect(mockBooksDB.getRecommendedBooks).not.toHaveBeenCalled()
+    expect(mockBooksDB.sampleBooks).not.toHaveBeenCalled()
     expect(mockBooksDB.getBooks).not.toHaveBeenCalled()
   })
 
   it('returns an empty selection when the catalogue has no recommendations', async () => {
-    mockBooksDB.getRecommendedBooks.mockResolvedValue([])
+    mockBooksDB.sampleBooks.mockResolvedValue([])
     const response = await app.request('/api/books?recommended=true')
 
     expect(response.status).toBe(200)
@@ -90,12 +90,48 @@ describe('books collection recommendations', () => {
   })
 
   it('propagates recommendation failures to the HTTP error handler', async () => {
-    mockBooksDB.getRecommendedBooks.mockRejectedValue(
-      new Error('Database unavailable'),
-    )
+    mockBooksDB.sampleBooks.mockRejectedValue(new Error('Database unavailable'))
     const response = await app.request('/api/books?recommended=true')
 
     expect(response.status).toBe(500)
     expect(await response.json()).toEqual({ code: 'INTERNAL_ERROR' })
+  })
+})
+
+describe('featured books', () => {
+  it('returns a sample of three featured books', async () => {
+    const featuredBook = { ...book, featured: true }
+    mockBooksDB.sampleBooks.mockResolvedValue([
+      { ...featuredBook, id: 11 },
+      featuredBook,
+      { ...featuredBook, id: 9 },
+    ])
+
+    const response = await app.request('/api/books?featured=true')
+    const results = (await response.json()) as {
+      id: number
+      featured: boolean
+    }[]
+
+    expect(response.status).toBe(200)
+    expect(mockBooksDB.sampleBooks.mock.calls).toEqual([
+      [3, { featured: true }],
+    ])
+    expect(mockBooksDB.getBooks).not.toHaveBeenCalled()
+    expect(response.headers.get('x-total-count')).toBe('3')
+    expect(results).toHaveLength(3)
+    expect(results.every(({ featured }) => featured)).toBe(true)
+    expect(new Set(results.map(({ id }) => id))).toEqual(new Set([7, 9, 11]))
+  })
+
+  it('keeps queries for non-featured books paginated', async () => {
+    const response = await app.request('/api/books?featured=false&page=2')
+
+    expect(response.status).toBe(200)
+    expect(mockBooksDB.getBooks.mock.calls).toEqual([
+      [{ featured: false, page: 2 }],
+    ])
+    expect(mockBooksDB.sampleBooks).not.toHaveBeenCalled()
+    expect(response.headers.get('x-total-count')).toBe('12')
   })
 })

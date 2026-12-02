@@ -44,7 +44,7 @@
     "title": "Pride and Prejudice",
     "author": 4,
     "genre": "Novel",
-    "imgUrl": "https://s3.eu-central-1.amazonaws.com/bookshop-attila/product-images/seeds/04-pride-and-prejudice-7ccb99af346a.webp",
+    "imgUrl": "https://cdn.penguin.co.uk/dam-assets/books/9781529954265/9781529954265-jacket-large.jpg",
     "description": "The story of the outspoken Elizabeth Bennet and her love-hate relationship with the wealthy Mr. Darcy.",
     "publishYear": 1813,
     "rating": 4.5,
@@ -52,7 +52,7 @@
     "discount": 0.0,
     "discountPrice": 20.0,
     "topSellers": true,
-    "newRelease": true
+    "featured": true
   },
   {
     "id": 5,
@@ -72,14 +72,14 @@
     "title": "Moby-Dick",
     "author": 6,
     "genre": "Novel",
-    "imgUrl": "https://s3.eu-central-1.amazonaws.com/bookshop-attila/product-images/seeds/06-moby-dick-00cb2d8cfe93.webp",
+    "imgUrl": "https://www.hachettebookgroup.com/wp-content/uploads/2025/04/9781454959809_95ec36.jpg?w=419",
     "description": "The voyage of the whaling ship Pequod, commanded by Captain Ahab, who seeks revenge on the giant white sperm whale Moby Dick.",
     "publishYear": 1851,
     "rating": 4.4,
     "price": 24.0,
     "discount": 10.0,
     "discountPrice": 21.6,
-    "newRelease": true
+    "featured": true
   },
   {
     "id": 7,
@@ -310,14 +310,14 @@
     "title": "The Metamorphosis",
     "author": 25,
     "genre": "Absurdist fiction",
-    "imgUrl": "https://s3.eu-central-1.amazonaws.com/bookshop-attila/product-images/seeds/24-the-metamorphosis-5fed70675027.webp",
+    "imgUrl": "https://d28hgpri8am2if.cloudfront.net/book_images/onix/cvr9781398843547/metamorphosis-9781398843547_hr.jpg",
     "description": "The novella tells the story of Gregor Samsa, who wakes one morning to find himself transformed into a giant insect-like creature.",
     "publishYear": 1915,
     "rating": 4.4,
     "price": 17.0,
     "discount": 10.0,
     "discountPrice": 15.3,
-    "newRelease": true
+    "featured": true
   },
   {
     "id": 25,

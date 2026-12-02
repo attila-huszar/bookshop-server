@@ -39,7 +39,7 @@ const bookSchema = new mongoose.Schema<BookWithAuthorRef>(
     discount: { type: Number, required: true },
     discountPrice: { type: Number, required: true },
     topSellers: { type: Boolean, default: false, required: true },
-    newRelease: { type: Boolean, default: false, required: true },
+    featured: { type: Boolean, default: false, required: true },
   },
   { timestamps: true },
 )

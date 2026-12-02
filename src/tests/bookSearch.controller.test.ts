@@ -40,7 +40,7 @@ describe('combined book search', () => {
         discount: 10,
         discountPrice: 999,
         topSellers: false,
-        newRelease: false,
+        featured: false,
       },
     ])
 

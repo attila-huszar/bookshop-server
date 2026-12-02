@@ -23,7 +23,7 @@ export async function seedBooks() {
       discount: book.discount,
       discountPrice: calculatePriceCents(book.price, book.discount ?? 0) / 100,
       topSellers: book.topSellers ?? false,
-      newRelease: book.newRelease ?? false,
+      featured: book.featured ?? false,
     }))
 
     return {
@@ -63,7 +63,7 @@ export async function seedBooks() {
       discount: book.discount,
       discountPrice: calculatePriceCents(book.price, book.discount ?? 0) / 100,
       topSellers: book.topSellers ?? false,
-      newRelease: book.newRelease ?? false,
+      featured: book.featured ?? false,
     }))
 
     return {

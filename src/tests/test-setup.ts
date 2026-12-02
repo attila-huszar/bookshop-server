@@ -41,7 +41,7 @@ export const mockOutboxDB = {
 
 export const mockBooksDB = {
   getBooks: mock(),
-  getRecommendedBooks: mock(),
+  sampleBooks: mock(),
   searchBooks: mock(),
   getBookById: mock(),
   insertBook: mock(),

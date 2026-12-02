@@ -210,8 +210,8 @@
           "notNull": true,
           "autoincrement": false
         },
-        "new_release": {
-          "name": "new_release",
+        "featured": {
+          "name": "featured",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,

@@ -59,7 +59,7 @@ describe('SQLite combined book search', () => {
       discount: 0,
       discountPrice: 10,
       topSellers: false,
-      newRelease: false,
+      featured: false,
     }
 
     await books.insertBook({ ...book, title: 'Author match only' })

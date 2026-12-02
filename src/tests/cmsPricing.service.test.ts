@@ -18,7 +18,7 @@ const book: Book = {
   discount: 20,
   discountPrice: 7.992,
   topSellers: false,
-  newRelease: false,
+  featured: false,
   createdAt: new Date(),
   updatedAt: new Date(),
 }

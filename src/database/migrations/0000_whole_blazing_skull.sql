@@ -32,7 +32,7 @@ CREATE TABLE `books` (
 	`discount` real NOT NULL,
 	`discount_price` real NOT NULL,
 	`top_sellers` integer NOT NULL,
-	`new_release` integer NOT NULL,
+	`featured` integer NOT NULL,
 	`created_at` integer DEFAULT (unixepoch()) NOT NULL,
 	`updated_at` integer DEFAULT (unixepoch()) NOT NULL,
 	FOREIGN KEY (`author_id`) REFERENCES `authors`(`id`) ON UPDATE no action ON DELETE no action

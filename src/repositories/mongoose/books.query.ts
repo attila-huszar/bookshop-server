@@ -34,7 +34,7 @@ export function bookQueryBuilder(
   addFilter('discountPrice', q.discountPrice)
   addFilter('publishYear', q.publishYear)
   addFilter('rating', q.rating)
-  addFilter('newRelease', q.newRelease)
+  addFilter('featured', q.featured)
   addFilter('topSellers', q.topSellers)
 
   if (q.title) {

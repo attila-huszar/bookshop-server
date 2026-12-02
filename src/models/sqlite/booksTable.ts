@@ -19,8 +19,6 @@ export const booksTable = sqliteTable('books', {
   topSellers: int('top_sellers', { mode: 'boolean' })
     .$type<boolean>()
     .notNull(),
-  newRelease: int('new_release', { mode: 'boolean' })
-    .$type<boolean>()
-    .notNull(),
+  featured: int({ mode: 'boolean' }).$type<boolean>().notNull(),
   ...timestamps,
 })

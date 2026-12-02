@@ -51,7 +51,7 @@ const book = {
   discount: 0,
   discountPrice: 10,
   topSellers: false,
-  newRelease: false,
+  featured: false,
 }
 const author = {
   name: 'An Author',
@@ -370,7 +370,7 @@ describe('request validation', () => {
   it('parses numeric and boolean queries while preserving zero and false', () => {
     const query = bookQuerySchema.parse({
       discount: '0',
-      newRelease: 'false',
+      featured: 'false',
       topSellers: 'false',
       page: '2',
       rating_lte: '4.5',
@@ -378,14 +378,14 @@ describe('request validation', () => {
 
     expect(query).toEqual({
       discount: 0,
-      newRelease: false,
+      featured: false,
       topSellers: false,
       page: 2,
       rating_lte: 4.5,
     })
     expect(mongoBookQuery(query)).toEqual({
       discount: 0,
-      newRelease: false,
+      featured: false,
       topSellers: false,
       rating: { $lte: 4.5 },
     })
@@ -398,7 +398,7 @@ describe('request validation', () => {
 
   it('rejects invalid and inverted query filters', () => {
     for (const query of [
-      { newRelease: 'anything' },
+      { featured: 'anything' },
       { discount: '' },
       { discount: '-1' },
       { discount: '101' },

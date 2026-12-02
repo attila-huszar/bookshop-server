@@ -18,6 +18,12 @@ export const enum SignInMethod {
   Google = 'google',
 }
 
+export const enum BookCollection {
+  Featured = 'featured',
+  TopSellers = 'topSellers',
+  Recommended = 'recommended',
+}
+
 export const enum IssueCode {
   WEBHOOK_ORDER_SAVE_FAILED = 'WEBHOOK_ORDER_SAVE_FAILED',
   WEBHOOK_MISSING_ORDER = 'WEBHOOK_MISSING_ORDER',

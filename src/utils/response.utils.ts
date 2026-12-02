@@ -110,7 +110,7 @@ function bookFields(book: Omit<Book, 'authorId' | 'createdAt' | 'updatedAt'>) {
     price,
     discount,
     topSellers,
-    newRelease,
+    featured,
   } = book
 
   return {
@@ -125,7 +125,7 @@ function bookFields(book: Omit<Book, 'authorId' | 'createdAt' | 'updatedAt'>) {
     discount,
     discountPrice: calculatePriceCents(price, discount) / 100,
     topSellers,
-    newRelease,
+    featured,
   }
 }
 

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { PAGINATION } from '@/constants/pagination'
 import { validationLimits } from '@/constants/validation'
-import { ValidationRule } from '@/types/enums'
+import { BookCollection, ValidationRule } from '@/types/enums'
 import { idSchema } from './commonSchemas'
 
 const numericQuery = z
@@ -51,9 +51,9 @@ export const bookQuerySchema = z
       .min(1)
       .max(validationLimits.book.titleMaxLength)
       .optional(),
-    newRelease: booleanQuery.optional(),
-    topSellers: booleanQuery.optional(),
-    recommended: booleanQuery.optional(),
+    [BookCollection.Featured]: booleanQuery.optional(),
+    [BookCollection.TopSellers]: booleanQuery.optional(),
+    [BookCollection.Recommended]: booleanQuery.optional(),
     discount: discountQuery,
     discount_gte: discountQuery,
     discount_lte: discountQuery,
