@@ -899,7 +899,7 @@ describe('Mongo transactional account emails', () => {
     [11000, { googleSubject: 1 }, 'googleSubject'],
     [11000, { id: 1 }, undefined],
     [91, { email: 1 }, undefined],
-  ])(
+  ] as const)(
     'classifies user identity conflicts for MongoDB error %i and key %j',
     (code, keyPattern, field) => {
       const error = new mongo.MongoServerError({ code, keyPattern })

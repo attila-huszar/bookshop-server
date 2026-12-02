@@ -14,10 +14,13 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
       - run: bun install
-      - run: bun lint
-      - run: bunx tsc -b
+      - run: bun run lint
+      - run: bun run typecheck
       - run: bun --no-env-file test

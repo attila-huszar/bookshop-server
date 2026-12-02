@@ -6,8 +6,8 @@
     "dev": "bun src/scripts/dev.ts",
     "docker:start": "docker compose up --build --wait",
     "setup": "bun src/scripts/setup.ts",
-    "lint": "bun --bun eslint . --max-warnings 0",
-    "typecheck": "bun --bun tsc --noEmit",
+    "lint": "node ./node_modules/eslint/bin/eslint.js . --max-warnings 0",
+    "typecheck": "bun --bun ./node_modules/@typescript/native/bin/tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
@@ -36,6 +36,7 @@
     "@trivago/prettier-plugin-sort-imports": "^6.0.3",
     "@types/bun": "^1.4.5",
     "@types/mjml": "^5.4.2",
+    "@typescript/native": "npm:typescript@7.1.0-beta",
     "concurrently": "^10.1.0",
     "drizzle-kit": "^0.31.11",
     "eslint-import-resolver-typescript": "^4.4.5",
@@ -44,7 +45,7 @@
     "globals": "^17.15.0",
     "jiti": "^2.7.0",
     "prettier": "^3.10.1",
-    "typescript": "6.0.3",
+    "typescript": "~6.0.3",
     "typescript-eslint": "^8.74.0"
   },
   "overrides": {
