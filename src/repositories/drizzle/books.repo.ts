@@ -120,6 +120,10 @@ export async function getBookById(
   return book ?? null
 }
 
+export async function getBookReferences() {
+  return await sqlite.select({ id, title }).from(booksTable)
+}
+
 export async function getAllBooks(): Promise<Book[]> {
   const bookRecords = await sqlite.select().from(booksTable)
 

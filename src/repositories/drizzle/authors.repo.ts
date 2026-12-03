@@ -46,6 +46,10 @@ export async function getAuthorsBySearch(
   return authorRecords
 }
 
+export async function getAuthorReferences(): Promise<AuthorReference[]> {
+  return await sqlite.select({ id, name }).from(authorsTable)
+}
+
 export async function getAllAuthors(): Promise<Author[]> {
   const authorRecords = await sqlite.select().from(authorsTable)
 

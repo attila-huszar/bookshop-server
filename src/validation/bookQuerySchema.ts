@@ -100,16 +100,24 @@ export const bookSortSchema = z.enum([
   BookSort.RatingDesc,
 ])
 
+export const bookKeywordsSchema = z
+  .array(z.string().trim().min(3).max(40))
+  .min(1)
+  .max(6)
+
 export const bookRepositoryQuerySchema = bookFiltersSchema.extend({
   id: idSchema.optional(),
   authorId: idSchema.optional(),
   page: idSchema.pipe(z.number().max(PAGINATION.MAX_PAGE)).optional(),
   limit: idSchema.pipe(z.number().max(PAGINATION.MAX_LIMIT)).optional(),
   sort: bookSortSchema.optional(),
+  bookIds: z.array(idSchema).min(1).optional(),
+  excludeBookIds: z.array(idSchema).min(1).optional(),
+  keywords: bookKeywordsSchema.optional(),
 })
 
 export const bookQuerySchema = bookRepositoryQuerySchema
-  .omit({ sort: true })
+  .omit({ sort: true, bookIds: true, excludeBookIds: true, keywords: true })
   .extend({
     genre: z.preprocess(
       (value) => (typeof value === 'string' ? [value] : value),

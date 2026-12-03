@@ -93,6 +93,12 @@ export async function getBookById(
   }
 }
 
+export async function getBookReferences() {
+  return BookModel.find({}, { _id: false, id: true, title: true })
+    .lean<Pick<Book, 'id' | 'title'>[]>()
+    .exec()
+}
+
 export async function getAllBooks(): Promise<Book[]> {
   const books = await BookModel.find()
     .populate('authorId', 'id')

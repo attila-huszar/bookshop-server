@@ -26,7 +26,15 @@ export function bookQueryBuilder(
     }
   }
 
-  const { featured, topSellers, genre, title } = query
+  const {
+    featured,
+    topSellers,
+    genre,
+    title,
+    bookIds,
+    excludeBookIds,
+    keywords,
+  } = query
 
   if (Array.isArray(genre) && genre.length > 0) {
     filter.genre = { $in: genre }
@@ -41,13 +49,29 @@ export function bookQueryBuilder(
   }
 
   if (title) {
-    filter.title = {
-      $regex: title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
-      $options: 'i',
+    filter.title = containsText(title)
+  }
+
+  if (bookIds || excludeBookIds) {
+    filter.id = {
+      ...(bookIds && { $in: bookIds }),
+      ...(excludeBookIds && { $nin: excludeBookIds }),
     }
   }
 
+  if (keywords?.length) {
+    filter.$or = keywords.flatMap((keyword) => {
+      const match = containsText(keyword)
+
+      return [{ title: match }, { description: match }, { genre: match }]
+    })
+  }
+
   return filter
+}
+
+function containsText(value: string) {
+  return { $regex: value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' }
 }
 
 export function bookSortBuilder(sort: BookSort) {

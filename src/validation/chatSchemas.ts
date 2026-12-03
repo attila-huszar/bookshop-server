@@ -2,7 +2,11 @@ import type { GoogleRpcStatus } from '@google/genai'
 import { z } from 'zod'
 import { validationLimits } from '@/constants/validation'
 import { ChatAction } from '@/types/enums'
-import { bookFiltersSchema, bookSortSchema } from './bookQuerySchema'
+import {
+  bookFiltersSchema,
+  bookKeywordsSchema,
+  bookSortSchema,
+} from './bookQuerySchema'
 
 const assistantText = z.string().trim().min(1).max(1_000)
 
@@ -29,6 +33,7 @@ export const chatRequestSchema = z
         newMessageCount: z.int().positive(),
       })
       .optional(),
+    catalogueBookIds: z.array(z.int().positive()).max(55).optional(),
   })
   .refine(
     ({ messages, continuation }) =>
@@ -50,7 +55,14 @@ export const chatDecisionSchema = z.discriminatedUnion('action', [
       .max(validationLimits.author.nameMaxLength)
       .optional(),
     sort: bookSortSchema.optional(),
+    similarTo: bookFiltersSchema.shape.title,
+    themes: bookKeywordsSchema.optional(),
     ...bookFiltersSchema.shape,
+  }),
+  z.strictObject({
+    action: z.enum([ChatAction.Compare]),
+    bookIds: z.array(z.int().positive()).min(1).max(5),
+    metric: z.enum(['price', 'rating', 'both']),
   }),
   z.strictObject({ action: z.enum([ChatAction.Answer]), text: assistantText }),
   z.strictObject({

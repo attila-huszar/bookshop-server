@@ -6,9 +6,11 @@ import {
   gt,
   gte,
   inArray,
-  like,
   lt,
   lte,
+  notInArray,
+  or,
+  sql,
   type SQL,
 } from 'drizzle-orm'
 import { booksTable } from '@/models/sqlite'
@@ -42,7 +44,21 @@ export function bookQueryBuilder(query?: BookQuery) {
     }
   }
 
-  const { featured, topSellers, authorId, genre, title } = query
+  const {
+    featured,
+    topSellers,
+    authorId,
+    genre,
+    title,
+    bookIds,
+    excludeBookIds,
+    keywords,
+  } = query
+  const keywordMatches = keywords?.flatMap((keyword) => [
+    containsText(booksTable.title, keyword),
+    containsText(booksTable.description, keyword),
+    containsText(booksTable.genre, keyword),
+  ])
 
   return and(
     ...comparisons,
@@ -52,8 +68,23 @@ export function bookQueryBuilder(query?: BookQuery) {
       : eq(booksTable.topSellers, topSellers),
     authorId === undefined ? undefined : eq(booksTable.authorId, authorId),
     genre?.length ? inArray(booksTable.genre, genre) : undefined,
-    title ? like(booksTable.title, `%${title}%`) : undefined,
+    title ? containsText(booksTable.title, title) : undefined,
+    bookIds ? inArray(booksTable.id, bookIds) : undefined,
+    excludeBookIds ? notInArray(booksTable.id, excludeBookIds) : undefined,
+    keywordMatches ? or(...keywordMatches) : undefined,
   )
+}
+
+function containsText(
+  column:
+    | typeof booksTable.title
+    | typeof booksTable.description
+    | typeof booksTable.genre,
+  text: string,
+) {
+  const pattern = `%${text.replace(/[\\%_]/g, '\\$&')}%`
+
+  return sql`${column} LIKE ${pattern} ESCAPE ${'\\'}`
 }
 
 export function bookSortBuilder(sort: BookSort) {

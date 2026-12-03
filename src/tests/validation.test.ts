@@ -532,5 +532,12 @@ describe('request validation', () => {
     expect(
       mongoBookQuery(bookQuerySchema.parse({ title: '[book].*' })),
     ).toEqual({ title: { $regex: '\\[book\\]\\.\\*', $options: 'i' } })
+    const literalTitle = sqliteBookQuery(
+      bookQuerySchema.parse({ title: '100%_real' }),
+    )!
+    expect(new SQLiteSyncDialect().sqlToQuery(literalTitle).params).toEqual([
+      '%100\\%\\_real%',
+      '\\',
+    ])
   })
 })

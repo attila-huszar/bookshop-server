@@ -7,6 +7,12 @@ import type {
   AuthorUpdate,
 } from '@/types'
 
+export function getAuthorReferences(): Promise<AuthorReference[]> {
+  return AuthorModel.find({}, { _id: false, id: true, name: true })
+    .lean<AuthorReference[]>()
+    .exec()
+}
+
 export async function getAllAuthors(): Promise<Author[]> {
   const authors = await AuthorModel.find().lean().exec()
 

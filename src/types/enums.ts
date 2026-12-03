@@ -33,6 +33,7 @@ export const enum BookSort {
 
 export const enum ChatAction {
   Search = 'search',
+  Compare = 'compare',
   Answer = 'answer',
   Clarify = 'clarify',
   Unsupported = 'unsupported',

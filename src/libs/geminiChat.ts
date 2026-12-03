@@ -18,12 +18,17 @@ import { readChatInteractionId } from '@/utils/chat.utils'
 import { httpPolicy } from '@/constants/http'
 import { TimeMs } from '@/constants/time'
 import catalogueSearchPrompt from '@/resources/prompts/catalogueSearch.txt' with { type: 'text' }
+import type { AuthorReference } from '@/types'
 import { ChatAction } from '@/types/enums'
 import { log } from './logger'
 
 const systemInstruction = catalogueSearchPrompt.trimEnd()
 
 export type ChatTextUpdate = { event: 'text'; data: string }
+export type ChatCatalogueContext = {
+  genres: string[]
+  authors: AuthorReference[]
+}
 
 const client = env.geminiApiKey
   ? new GoogleGenAI({ apiKey: env.geminiApiKey, vertexai: false })
@@ -31,11 +36,15 @@ const client = env.geminiApiKey
 
 export async function* streamGeminiDecision(
   request: ChatRequest,
-  getGenres: () => Promise<string[]>,
+  getCatalogue: () => Promise<ChatCatalogueContext>,
   signal: AbortSignal,
 ): AsyncGenerator<
   ChatTextUpdate,
-  { decision: ChatDecision; interactionId: string }
+  {
+    decision: ChatDecision
+    interactionId: string
+    catalogue: ChatCatalogueContext
+  }
 > {
   if (!client) {
     throw new HTTPException(404)
@@ -44,7 +53,7 @@ export async function* streamGeminiDecision(
   const providerTimeout = AbortSignal.timeout(
     httpPolicy.requestTimeoutMs - TimeMs.TwoSeconds,
   )
-  const genres = await getGenres()
+  const catalogue = await getCatalogue()
   const abortSignal = AbortSignal.any([signal, providerTimeout])
   let interactionId: string | undefined
   let providerState: string | undefined
@@ -56,7 +65,12 @@ export async function* streamGeminiDecision(
   try {
     abortSignal.throwIfAborted()
 
-    const events = await openInteraction(client, request, genres, abortSignal)
+    const events = await openInteraction(
+      client,
+      request,
+      catalogue,
+      abortSignal,
+    )
 
     for await (const event of events) {
       abortSignal.throwIfAborted()
@@ -110,6 +124,7 @@ export async function* streamGeminiDecision(
 
     return {
       interactionId,
+      catalogue,
       decision: chatDecisionSchema.parse(JSON.parse(output)),
     }
   } catch (error) {
@@ -158,15 +173,16 @@ export async function* streamGeminiDecision(
 async function openInteraction(
   client: GoogleGenAI,
   { messages, continuation }: ChatRequest,
-  genres: string[],
+  { genres, authors }: ChatCatalogueContext,
   signal: AbortSignal,
 ) {
+  const authorNames = authors.map(({ name }) => name)
   const start = (input: ChatMessage[], previousInteractionId?: string) =>
     client.interactions.create(
       {
         model: env.geminiModel,
         previous_interaction_id: previousInteractionId,
-        input: JSON.stringify({ genres, messages: input }),
+        input: JSON.stringify({ genres, authorNames, messages: input }),
         system_instruction: systemInstruction,
         response_format: {
           type: 'text',
