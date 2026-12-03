@@ -191,6 +191,12 @@ export async function hardDeleteBooks(
   return bookIds
 }
 
+export async function getBookGenres(): Promise<string[]> {
+  const genres = await BookModel.distinct('genre')
+
+  return genres.filter((genre): genre is string => genre != null)
+}
+
 export async function getBookSearchOptions(): Promise<{
   genre: string[]
   price: [number, number]
@@ -207,7 +213,7 @@ export async function getBookSearchOptions(): Promise<{
       },
     },
   ])
-  const genres = await BookModel.distinct('genre')
+  const genres = await getBookGenres()
   const minMax = prices[0]
 
   return {
@@ -219,7 +225,7 @@ export async function getBookSearchOptions(): Promise<{
       minMax?.minYear ?? catalogueFilterDefaults.minYear,
       minMax?.maxYear ?? new Date().getFullYear(),
     ],
-    genre: genres.filter((g): g is string => g != null),
+    genre: genres,
   }
 }
 

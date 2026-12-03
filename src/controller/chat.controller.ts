@@ -2,7 +2,7 @@ import { Hono } from 'hono'
 import { rateLimiter } from 'hono-rate-limiter'
 import { bodyLimit } from 'hono/body-limit'
 import { env } from '@/config/env'
-import { searchCatalogueFromChat } from '@/services/chat.service'
+import { getChatReply } from '@/services/chat.service'
 import { chatRequestSchema } from '@/validation/chatSchemas'
 import { API } from '@/constants/paths'
 import { TimeMs } from '@/constants/time'
@@ -30,8 +30,8 @@ chat.post(
       return c.json({ code: HttpErrorCode.NotFound }, 404)
     }
 
-    const { questions } = chatRequestSchema.parse(await c.req.json())
-    const reply = await searchCatalogueFromChat(questions, c.req.raw.signal)
+    const { messages } = chatRequestSchema.parse(await c.req.json())
+    const reply = await getChatReply(messages, c.req.raw.signal)
 
     return c.json(reply)
   },

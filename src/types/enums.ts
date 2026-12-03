@@ -24,6 +24,13 @@ export const enum BookCollection {
   Recommended = 'recommended',
 }
 
+export const enum ChatAction {
+  Search = 'search',
+  Answer = 'answer',
+  Clarify = 'clarify',
+  Unsupported = 'unsupported',
+}
+
 export const enum IssueCode {
   WEBHOOK_ORDER_SAVE_FAILED = 'WEBHOOK_ORDER_SAVE_FAILED',
   WEBHOOK_MISSING_ORDER = 'WEBHOOK_MISSING_ORDER',

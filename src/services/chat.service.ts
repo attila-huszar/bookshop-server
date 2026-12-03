@@ -4,10 +4,11 @@ import { z } from 'zod'
 import { env } from '@/config/env'
 import { getAuthorsByName } from '@/services/authors.service'
 import { getBooks } from '@/services/books.service'
-import { getBookSearchOptions } from '@/services/bookSearchOptions.service'
+import { booksDB } from '@/repositories'
 import {
-  chatSearchJsonSchema,
-  chatSearchSchema,
+  chatDecisionJsonSchema,
+  chatDecisionSchema,
+  type ChatMessage,
   geminiQuotaErrorSchema,
 } from '@/validation/chatSchemas'
 import { log } from '@/libs/logger'
@@ -15,6 +16,7 @@ import { httpPolicy } from '@/constants/http'
 import { TimeMs } from '@/constants/time'
 import catalogueSearchPrompt from '@/resources/prompts/catalogueSearch.txt' with { type: 'text' }
 import type { BookQuery } from '@/types'
+import { ChatAction } from '@/types/enums'
 
 const systemInstruction = catalogueSearchPrompt.trimEnd()
 
@@ -26,42 +28,41 @@ const ai = env.geminiApiKey
     })
   : undefined
 
-export async function searchCatalogueFromChat(
-  questions: string[],
+export async function getChatReply(
+  messages: ChatMessage[],
   signal: AbortSignal,
 ) {
   if (!ai) {
     throw new HTTPException(404)
   }
 
-  const { genre: genres } = await getBookSearchOptions()
-  const { action, author, ...filters } = await inferSearch(
-    ai,
-    questions,
-    genres,
-    signal,
-  )
+  const decision = await inferReply(ai, messages, signal)
 
-  if (action !== 'search') {
-    return { kind: action }
+  if (decision.action === ChatAction.Answer) {
+    return { kind: decision.action, text: decision.text }
   }
 
+  if (decision.action !== ChatAction.Search) {
+    return { kind: decision.action }
+  }
+
+  const { action, author, ...filters } = decision
   const query: BookQuery = { ...filters, limit: 5 }
 
   if (author) {
     const matches = await getAuthorsByName(author)
-    const name = author.toLowerCase()
-    const exactMatches = matches.filter(
-      (match) => match.name.toLowerCase() === name,
-    )
-    const [match, other] = exactMatches.length ? exactMatches : matches
-
-    if (!match) {
-      return { kind: 'results' as const, total: 0, books: [] }
+    if (matches.length === 0) {
+      return { kind: 'results', total: 0, books: [] }
     }
 
-    if (other) {
-      return { kind: 'clarify' as const }
+    const name = author.toLowerCase()
+    const [match, other] =
+      matches.length === 1
+        ? matches
+        : matches.filter((match) => match.name.toLowerCase() === name)
+
+    if (!match || other) {
+      return { kind: ChatAction.Clarify }
     }
 
     query.authorId = match.id
@@ -70,7 +71,7 @@ export async function searchCatalogueFromChat(
   const { booksRecords, booksCount } = await getBooks(query)
 
   return {
-    kind: 'results' as const,
+    kind: 'results',
     total: booksCount,
     books: booksRecords.map(
       ({ id, title, author, imgUrl, rating, discountPrice }) => ({
@@ -85,27 +86,30 @@ export async function searchCatalogueFromChat(
   }
 }
 
-async function inferSearch(
+async function inferReply(
   client: GoogleGenAI,
-  questions: string[],
-  genres: string[],
+  messages: ChatMessage[],
   signal: AbortSignal,
 ) {
   const providerTimeout = AbortSignal.timeout(
     httpPolicy.requestTimeoutMs - TimeMs.TwoSeconds,
   )
+  const genres = await booksDB.getBookGenres()
+  const abortSignal = AbortSignal.any([signal, providerTimeout])
   let finishReason: string | undefined
 
   try {
+    abortSignal.throwIfAborted()
+
     const response = await client.models.generateContent({
       model: env.geminiModel,
-      contents: JSON.stringify({ genres, questions }),
+      contents: JSON.stringify({ genres, messages }),
       config: {
         systemInstruction,
         responseMimeType: 'application/json',
-        responseJsonSchema: chatSearchJsonSchema,
-        maxOutputTokens: 256,
-        abortSignal: AbortSignal.any([signal, providerTimeout]),
+        responseJsonSchema: chatDecisionJsonSchema,
+        maxOutputTokens: 512,
+        abortSignal,
       },
     })
 
@@ -113,16 +117,16 @@ async function inferSearch(
       response.candidates?.[0]?.finishReason ??
       response.promptFeedback?.blockReason
 
-    return chatSearchSchema.parse(JSON.parse(response.text ?? 'null'))
+    return chatDecisionSchema.parse(JSON.parse(response.text ?? 'null'))
   } catch (error) {
     if (providerTimeout.aborted) {
       throw new HTTPException(504, {
-        message: 'Gemini catalogue search timed out',
+        message: 'Gemini chat request timed out',
       })
     }
 
     if (error instanceof ApiError && error.status === 429) {
-      log.warn('Gemini catalogue search was rate limited', {
+      log.warn('Gemini chat request was rate limited', {
         model: env.geminiModel,
         status: error.status,
         quotas: readGeminiQuotaViolations(error),
@@ -139,7 +143,7 @@ async function inferSearch(
           : 'unknown provider error'
 
     throw new HTTPException(502, {
-      message: `Gemini catalogue search failed: ${diagnostic}`,
+      message: `Gemini chat request failed: ${diagnostic}`,
       cause: {
         finishReason,
         validationIssues:

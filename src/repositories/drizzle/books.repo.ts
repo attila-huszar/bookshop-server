@@ -153,6 +153,12 @@ export async function hardDeleteBooks(
   return bookIds
 }
 
+export async function getBookGenres(): Promise<string[]> {
+  const rows = await sqlite.selectDistinct({ genre }).from(booksTable)
+
+  return rows.map((row) => row.genre).filter((value) => value !== null)
+}
+
 export async function getBookSearchOptions(): Promise<{
   genre: string[]
   price: [number, number]
@@ -167,11 +173,7 @@ export async function getBookSearchOptions(): Promise<{
     })
     .from(booksTable)
 
-  const genresResult = await sqlite.selectDistinct({ genre }).from(booksTable)
-
-  const genres = genresResult
-    .map((row) => row.genre)
-    .filter((genre) => genre !== null)
+  const genres = await getBookGenres()
 
   const minMaxField = minMaxFields[0]
 

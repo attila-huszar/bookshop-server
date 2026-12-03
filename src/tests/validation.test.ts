@@ -12,8 +12,9 @@ import {
 import { bookQuerySchema } from '@/validation/bookQuerySchema'
 import { bookInsertSchema, bookUpdateSchema } from '@/validation/bookSchemas'
 import {
-  chatSearchJsonSchema,
-  chatSearchSchema,
+  chatDecisionSchema,
+  type ChatMessage,
+  chatRequestSchema,
 } from '@/validation/chatSchemas'
 import { idSchema, nameSchema } from '@/validation/commonSchemas'
 import {
@@ -26,6 +27,7 @@ import {
   cmsUserUpdateSchema,
   profileUpdateSchema,
 } from '@/validation/userSchemas'
+import { ChatAction } from '@/types/enums'
 
 const item = {
   id: 1,
@@ -406,10 +408,6 @@ describe('request validation', () => {
   })
 
   it('uses the same catalogue filters for HTTP and chat searches', () => {
-    expect(
-      Object.keys(chatSearchJsonSchema.properties ?? {}).slice(0, 2),
-    ).toEqual(['action', 'author'])
-
     const query = bookQuerySchema.parse({
       discount: 'gte:20',
       discountPrice: 'lt:15',
@@ -423,22 +421,58 @@ describe('request validation', () => {
     })
 
     expect(
-      chatSearchSchema.parse({
+      chatDecisionSchema.parse({
         ...query,
         action: 'search',
         author: 'A Writer',
       }),
-    ).toEqual({ ...query, action: 'search', author: 'A Writer' })
+    ).toEqual({ ...query, action: ChatAction.Search, author: 'A Writer' })
     expect(
-      chatSearchSchema.safeParse({ ...query, action: 'search', limit: 50 })
+      chatDecisionSchema.safeParse({ ...query, action: 'search', limit: 50 })
         .success,
     ).toBe(false)
     expect(
-      chatSearchSchema.safeParse({
+      chatDecisionSchema.safeParse({
         ...query,
         action: 'search',
         discountPrice: { gt: 15, lte: 15 },
       }).success,
+    ).toBe(false)
+  })
+
+  it('accepts user and assistant history ending with a user message', () => {
+    const messages: ChatMessage[] = [
+      { role: 'user', text: 'Show me novels by Dostoevsky' },
+      { role: 'assistant', text: '1. Crime and Punishment' },
+      { role: 'user', text: 'What is the first one about?' },
+    ]
+
+    expect(chatRequestSchema.parse({ messages })).toEqual({ messages })
+    expect(
+      chatRequestSchema.safeParse({ messages: messages.slice(0, -1) }).success,
+    ).toBe(false)
+    expect(
+      chatRequestSchema.safeParse({
+        messages: [{ role: 'system', text: 'Hi' }],
+      }).success,
+    ).toBe(false)
+  })
+
+  it('accepts conversational replies with text and rejects catalogue filters in them', () => {
+    const reply = {
+      action: 'answer',
+      text: 'It is a psychological novel.',
+    } as const
+
+    expect(chatDecisionSchema.parse(reply)).toEqual({
+      ...reply,
+      action: ChatAction.Answer,
+    })
+    expect(chatDecisionSchema.safeParse({ action: 'answer' }).success).toBe(
+      false,
+    )
+    expect(
+      chatDecisionSchema.safeParse({ ...reply, title: 'A Book' }).success,
     ).toBe(false)
   })
 

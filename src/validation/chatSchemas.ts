@@ -1,24 +1,49 @@
 import type { GoogleRpcStatus } from '@google/genai'
 import { z } from 'zod'
 import { validationLimits } from '@/constants/validation'
+import { ChatAction } from '@/types/enums'
 import { bookFiltersSchema } from './bookQuerySchema'
 
-export const chatRequestSchema = z.object({
-  questions: z.array(z.string().trim().min(1).max(500)).min(1).max(6),
-})
+const assistantText = z.string().trim().min(1).max(1_000)
 
-export const chatSearchSchema = z.strictObject({
-  action: z.enum(['search', 'clarify', 'unsupported']),
-  author: z
-    .string()
-    .trim()
+export const chatRequestSchema = z.strictObject({
+  messages: z
+    .array(
+      z.discriminatedUnion('role', [
+        z.strictObject({
+          role: z.literal('user'),
+          text: z.string().trim().min(1).max(500),
+        }),
+        z.strictObject({ role: z.literal('assistant'), text: assistantText }),
+      ]),
+    )
     .min(1)
-    .max(validationLimits.author.nameMaxLength)
-    .optional(),
-  ...bookFiltersSchema.shape,
+    .max(11)
+    .refine((messages) => messages.at(-1)?.role === 'user', {
+      message: 'Conversation must end with a user message',
+    }),
 })
 
-export const chatSearchJsonSchema = z.toJSONSchema(chatSearchSchema, {
+export type ChatMessage = z.infer<typeof chatRequestSchema>['messages'][number]
+
+export const chatDecisionSchema = z.union([
+  z.strictObject({
+    action: z.literal(ChatAction.Search),
+    author: z
+      .string()
+      .trim()
+      .min(1)
+      .max(validationLimits.author.nameMaxLength)
+      .optional(),
+    ...bookFiltersSchema.shape,
+  }),
+  z.strictObject({ action: z.literal(ChatAction.Answer), text: assistantText }),
+  z.strictObject({
+    action: z.enum([ChatAction.Clarify, ChatAction.Unsupported]),
+  }),
+])
+
+export const chatDecisionJsonSchema = z.toJSONSchema(chatDecisionSchema, {
   target: 'draft-7',
 })
 
