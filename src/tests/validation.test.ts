@@ -11,6 +11,10 @@ import {
 } from '@/validation/authSchemas'
 import { bookQuerySchema } from '@/validation/bookQuerySchema'
 import { bookInsertSchema, bookUpdateSchema } from '@/validation/bookSchemas'
+import {
+  chatSearchJsonSchema,
+  chatSearchSchema,
+} from '@/validation/chatSchemas'
 import { idSchema, nameSchema } from '@/validation/commonSchemas'
 import {
   cmsOrderUpdateSchema,
@@ -369,43 +373,88 @@ describe('request validation', () => {
 
   it('parses numeric and boolean queries while preserving zero and false', () => {
     const query = bookQuerySchema.parse({
-      discount: '0',
+      discount: 'eq:0',
+      discountPrice: ['gte:0', 'lt:15'],
       featured: 'false',
       topSellers: 'false',
       page: '2',
-      rating_lte: '4.5',
+      rating: ['gt:4', 'lte:4.5'],
     })
 
     expect(query).toEqual({
-      discount: 0,
+      discount: { eq: 0 },
+      discountPrice: { gte: 0, lt: 15 },
       featured: false,
       topSellers: false,
       page: 2,
-      rating_lte: 4.5,
+      rating: { gt: 4, lte: 4.5 },
     })
     expect(mongoBookQuery(query)).toEqual({
-      discount: 0,
+      discount: { $eq: 0 },
+      discountPrice: { $gte: 0, $lt: 15 },
       featured: false,
       topSellers: false,
-      rating: { $lte: 4.5 },
+      rating: { $gt: 4, $lte: 4.5 },
     })
     const sql = new SQLiteSyncDialect().sqlToQuery(sqliteBookQuery(query)!)
 
-    expect(sql.params).toEqual([0, 4.5, 0, 0])
+    expect(sql.params).toEqual([0, 0, 15, 4, 4.5, 0, 0])
     expect(sql.sql).toContain('"books"."discount" = ?')
+    expect(sql.sql).toContain('"books"."discount_price" < ?')
+    expect(sql.sql).toContain('"books"."rating" > ?')
     expect(sqliteBookQuery({})).toBeUndefined()
+  })
+
+  it('uses the same catalogue filters for HTTP and chat searches', () => {
+    expect(
+      Object.keys(chatSearchJsonSchema.properties ?? {}).slice(0, 2),
+    ).toEqual(['action', 'author'])
+
+    const query = bookQuerySchema.parse({
+      discount: 'gte:20',
+      discountPrice: 'lt:15',
+      publishYear: ['gte:2020', 'lte:2024'],
+      rating: 'gt:4.5',
+      genre: ['Fiction', 'Mystery'],
+      title: 'A Book',
+      featured: 'true',
+      topSellers: 'true',
+      recommended: 'true',
+    })
+
+    expect(
+      chatSearchSchema.parse({
+        ...query,
+        action: 'search',
+        author: 'A Writer',
+      }),
+    ).toEqual({ ...query, action: 'search', author: 'A Writer' })
+    expect(
+      chatSearchSchema.safeParse({ ...query, action: 'search', limit: 50 })
+        .success,
+    ).toBe(false)
+    expect(
+      chatSearchSchema.safeParse({
+        ...query,
+        action: 'search',
+        discountPrice: { gt: 15, lte: 15 },
+      }).success,
+    ).toBe(false)
   })
 
   it('rejects invalid and inverted query filters', () => {
     for (const query of [
       { featured: 'anything' },
       { discount: '' },
-      { discount: '-1' },
-      { discount: '101' },
+      { discount: 'eq:-1' },
+      { discount: 'eq:101' },
+      { discountPrice: 'between:15' },
       { page: '0' },
       { limit: '100000' },
-      { rating_gte: '5', rating_lte: '1' },
-      { publishYear: '2020.5' },
+      { rating: ['gte:5', 'lte:1'] },
+      { rating: ['gt:4.5', 'lte:4.5'] },
+      { rating: ['gt:4', 'gte:4.5'] },
+      { publishYear: 'eq:2020.5' },
     ]) {
       expect(bookQuerySchema.safeParse(query).success).toBe(false)
     }

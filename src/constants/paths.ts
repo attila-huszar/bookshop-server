@@ -19,6 +19,7 @@ export const API = {
   news: {
     root: '/news',
   },
+  chat: '/chat',
   searchOptions: {
     root: '/search_opts',
   },

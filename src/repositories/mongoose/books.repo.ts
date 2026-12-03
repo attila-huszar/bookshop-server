@@ -22,6 +22,20 @@ type AggregateResult = {
   maxYear: number
 }
 
+async function getBookFilter(query?: BookQuery) {
+  const filter = bookQueryBuilder(query) ?? {}
+  if (query?.authorId === undefined) {
+    return filter
+  }
+
+  const author = await AuthorModel.findOne({ id: query.authorId })
+    .select({ _id: true })
+    .lean()
+    .exec()
+
+  return author ? { ...filter, authorId: author._id } : null
+}
+
 export async function getBooks(query?: BookQuery): Promise<{
   booksRecords: BookWithAuthor[]
   booksCount: number
@@ -33,23 +47,13 @@ export async function getBooks(query?: BookQuery): Promise<{
   )
   const offset = (page - 1) * limit
 
-  let filter = bookQueryBuilder(query)
-
-  if (query?.authorId) {
-    const author = await AuthorModel.findOne({ id: query.authorId })
-      .select({ _id: true })
-      .lean()
-      .exec()
-
-    if (!author) {
-      return { booksRecords: [], booksCount: 0 }
-    }
-
-    filter = { ...filter, authorId: author._id }
+  const filter = await getBookFilter(query)
+  if (!filter) {
+    return { booksRecords: [], booksCount: 0 }
   }
 
-  const booksCount = await BookModel.countDocuments(filter ?? {})
-  const booksRecords = await BookModel.find(filter ?? {})
+  const booksCount = await BookModel.countDocuments(filter)
+  const booksRecords = await BookModel.find(filter)
     .populate('authorId', 'name')
     .skip(offset)
     .limit(limit)
@@ -221,11 +225,15 @@ export async function getBookSearchOptions(): Promise<{
 
 export async function sampleBooks(
   limit: number,
-  query?: Pick<Book, 'featured'>,
+  query?: BookQuery,
 ): Promise<BookWithAuthor[]> {
-  const filter = bookQueryBuilder(query)
+  const filter = await getBookFilter(query)
+  if (!filter) {
+    return []
+  }
+
   const records = await BookModel.aggregate<BookDocPopulatedWithAuthorName>([
-    ...(filter ? [{ $match: filter }] : []),
+    ...(Object.keys(filter).length ? [{ $match: filter }] : []),
     { $sample: { size: limit } },
   ])
 

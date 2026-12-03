@@ -7,11 +7,13 @@ import { NotFound } from '@/errors'
 export const books = new Hono()
 
 books.get(API.books.root, async (c) => {
-  const rawQuery = c.req.query()
-  const query = validate(bookQuerySchema, {
-    ...rawQuery,
-    ...(rawQuery.genre !== undefined && { genre: c.req.queries('genre') }),
-  })
+  const rawQuery = Object.fromEntries(
+    Object.entries(c.req.queries()).map(([key, values]) => [
+      key,
+      values.length === 1 ? values[0] : values,
+    ]),
+  )
+  const query = validate(bookQuerySchema, rawQuery)
 
   if (query?.id) {
     const bookRecord = await getBookById(query.id)

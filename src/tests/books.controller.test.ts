@@ -43,12 +43,16 @@ afterEach(() => {
 })
 
 describe('books collection recommendations', () => {
-  it('returns the random selection as public books with its actual count', async () => {
-    const response = await app.request('/api/books?recommended=true')
+  it('samples recommendations using the requested filters and returns public books', async () => {
+    const response = await app.request(
+      '/api/books?recommended=true&genre=Fiction&rating=gte%3A4',
+    )
     const results = (await response.json()) as unknown[]
 
     expect(response.status).toBe(200)
-    expect(mockBooksDB.sampleBooks.mock.calls).toEqual([[4]])
+    expect(mockBooksDB.sampleBooks.mock.calls).toEqual([
+      [4, { recommended: true, genre: ['Fiction'], rating: { gte: 4 } }],
+    ])
     expect(mockBooksDB.getBooks).not.toHaveBeenCalled()
     expect(response.headers.get('x-total-count')).toBe('1')
     expect(results).toMatchObject([
@@ -70,6 +74,18 @@ describe('books collection recommendations', () => {
     })
     expect(mockBooksDB.sampleBooks).not.toHaveBeenCalled()
     expect(response.headers.get('x-total-count')).toBe('12')
+  })
+
+  it('passes repeated price comparisons and an exclusive rating bound to the catalogue repository', async () => {
+    const response = await app.request(
+      '/api/books?discountPrice=gte%3A0&discountPrice=lt%3A15&rating=gt%3A4.5',
+    )
+
+    expect(response.status).toBe(200)
+    expect(mockBooksDB.getBooks).toHaveBeenCalledWith({
+      discountPrice: { gte: 0, lt: 15 },
+      rating: { gt: 4.5 },
+    })
   })
 
   it('rejects invalid recommendation flags before querying the database', async () => {
@@ -107,7 +123,7 @@ describe('featured books', () => {
       { ...featuredBook, id: 9 },
     ])
 
-    const response = await app.request('/api/books?featured=true')
+    const response = await app.request('/api/books?featured=true&authorId=1')
     const results = (await response.json()) as {
       id: number
       featured: boolean
@@ -115,7 +131,7 @@ describe('featured books', () => {
 
     expect(response.status).toBe(200)
     expect(mockBooksDB.sampleBooks.mock.calls).toEqual([
-      [3, { featured: true }],
+      [3, { featured: true, authorId: 1 }],
     ])
     expect(mockBooksDB.getBooks).not.toHaveBeenCalled()
     expect(response.headers.get('x-total-count')).toBe('3')

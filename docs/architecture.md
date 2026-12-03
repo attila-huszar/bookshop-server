@@ -106,7 +106,11 @@ Publication is at least once. A crash after SMTP acceptance but before job ackno
 
 Repositories return internal records; response allowlists expose public/CMS fields and normalize dates/nulls. User responses exclude password hashes and account tokens. Admin user responses include read-only available sign-in methods (`password`, `google`, or both), without exposing Google subjects or credential values. CMS order writes accept customer/shipping corrections only; payment state, paid markers, totals, currency, items, and terms acceptance are protected.
 
-The CMS sets a book's `featured` flag. `GET /api/books?featured=true` randomly samples up to three flagged books across the full catalogue.
+The CMS sets a book's `featured` flag. Featured searches randomly sample up to three flagged books. Recommended searches randomly sample up to four books. Both apply catalogue filters before sampling.
+
+Numeric catalogue filters accept `operator:value` comparisons on `discount`, `discountPrice`, `publishYear`, and `rating`. Supported operators are `eq`, `gt`, `gte`, `lt`, and `lte`. Repeat a field to set both bounds, for example `/api/books?discountPrice=gte:10&discountPrice=lt:15`.
+
+The optional storefront chat is enabled by setting `GEMINI_API_KEY` in the server environment. `GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`. Gemini receives the latest questions and genre names, and returns filters validated by the same schema as catalogue queries. The backend resolves author names, controls page size, and returns current book records through the normal database adapter. Chat requests have a separate per-process rate limit, and the backend does not persist conversations.
 
 API failures use stable application codes and HTTP statuses. Validation responses expose sanitized Zod metadata for localization, without raw input, private parameters, or internal messages. Expected 4xx responses remain quiet; server failures are logged with safe diagnostics. Logs redact credentials and omit query strings, cookies, and authorization headers.
 

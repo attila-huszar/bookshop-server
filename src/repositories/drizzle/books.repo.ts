@@ -194,7 +194,7 @@ export async function getBookSearchOptions(): Promise<{
 
 export async function sampleBooks(
   limit: number,
-  query?: Pick<Book, 'featured'>,
+  query?: BookQuery,
 ): Promise<BookWithAuthor[]> {
   return await sqlite
     .select({ ...getTableColumns(booksTable), author: authorsTable.name })

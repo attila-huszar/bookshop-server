@@ -9,6 +9,7 @@ import {
   authors,
   books,
   bookSearchOptions,
+  chat,
   cms,
   logs,
   news,
@@ -105,6 +106,7 @@ export function createApp(isReady: () => boolean = isDatabaseReady) {
   api.route(API.root, books)
   api.route(API.root, authors)
   api.route(API.root, news)
+  api.route(API.root, chat)
   api.route(API.root, bookSearchOptions)
   api.route(API.root, users)
   api.route(API.root, orders)
