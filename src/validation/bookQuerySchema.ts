@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { PAGINATION } from '@/constants/pagination'
 import { validationLimits } from '@/constants/validation'
-import { BookCollection, ValidationRule } from '@/types/enums'
+import { BookCollection, BookSort, ValidationRule } from '@/types/enums'
 import { idSchema } from './commonSchemas'
 
 const comparisonOperator = z.enum(['eq', 'gt', 'gte', 'lt', 'lte'])
@@ -93,31 +93,44 @@ const wireComparisons = z
       Object.fromEntries(values),
   )
 
-export const bookQuerySchema = bookFiltersSchema.extend({
+export const bookSortSchema = z.enum([
+  BookSort.PriceAsc,
+  BookSort.PriceDesc,
+  BookSort.RatingAsc,
+  BookSort.RatingDesc,
+])
+
+export const bookRepositoryQuerySchema = bookFiltersSchema.extend({
   id: idSchema.optional(),
   authorId: idSchema.optional(),
   page: idSchema.pipe(z.number().max(PAGINATION.MAX_PAGE)).optional(),
   limit: idSchema.pipe(z.number().max(PAGINATION.MAX_LIMIT)).optional(),
-  genre: z.preprocess(
-    (value) => (typeof value === 'string' ? [value] : value),
-    bookFiltersSchema.shape.genre,
-  ),
-  [BookCollection.Featured]: booleanQuery.optional(),
-  [BookCollection.TopSellers]: booleanQuery.optional(),
-  [BookCollection.Recommended]: booleanQuery.optional(),
-  discount: wireComparisons
-    .pipe(bookFiltersSchema.shape.discount.unwrap())
-    .optional(),
-  discountPrice: wireComparisons
-    .pipe(bookFiltersSchema.shape.discountPrice.unwrap())
-    .optional(),
-  publishYear: wireComparisons
-    .pipe(bookFiltersSchema.shape.publishYear.unwrap())
-    .optional(),
-  rating: wireComparisons
-    .pipe(bookFiltersSchema.shape.rating.unwrap())
-    .optional(),
+  sort: bookSortSchema.optional(),
 })
+
+export const bookQuerySchema = bookRepositoryQuerySchema
+  .omit({ sort: true })
+  .extend({
+    genre: z.preprocess(
+      (value) => (typeof value === 'string' ? [value] : value),
+      bookFiltersSchema.shape.genre,
+    ),
+    [BookCollection.Featured]: booleanQuery.optional(),
+    [BookCollection.TopSellers]: booleanQuery.optional(),
+    [BookCollection.Recommended]: booleanQuery.optional(),
+    discount: wireComparisons
+      .pipe(bookFiltersSchema.shape.discount.unwrap())
+      .optional(),
+    discountPrice: wireComparisons
+      .pipe(bookFiltersSchema.shape.discountPrice.unwrap())
+      .optional(),
+    publishYear: wireComparisons
+      .pipe(bookFiltersSchema.shape.publishYear.unwrap())
+      .optional(),
+    rating: wireComparisons
+      .pipe(bookFiltersSchema.shape.rating.unwrap())
+      .optional(),
+  })
 
 export const bookSearchSchema = z.object({
   q: z

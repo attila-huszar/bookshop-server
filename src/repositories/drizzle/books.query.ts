@@ -1,7 +1,20 @@
-import { and, eq, gt, gte, inArray, like, lt, lte, type SQL } from 'drizzle-orm'
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  like,
+  lt,
+  lte,
+  type SQL,
+} from 'drizzle-orm'
 import { booksTable } from '@/models/sqlite'
-import { bookComparisonFields } from '@/constants/catalogue'
+import { bookComparisonFields, bookSortOrders } from '@/constants/catalogue'
 import type { BookQuery } from '@/types'
+import type { BookSort } from '@/types/enums'
 
 const operators = [
   ['eq', eq],
@@ -40,5 +53,11 @@ export function bookQueryBuilder(query?: BookQuery) {
     authorId === undefined ? undefined : eq(booksTable.authorId, authorId),
     genre?.length ? inArray(booksTable.genre, genre) : undefined,
     title ? like(booksTable.title, `%${title}%`) : undefined,
+  )
+}
+
+export function bookSortBuilder(sort: BookSort) {
+  return bookSortOrders[sort].map(([column, direction]) =>
+    direction === 1 ? asc(booksTable[column]) : desc(booksTable[column]),
   )
 }

@@ -1,43 +1,50 @@
-import { ApiError, GoogleGenAI } from '@google/genai'
-import { HTTPException } from 'hono/http-exception'
-import { z } from 'zod'
 import { env } from '@/config/env'
 import { getAuthorsByName } from '@/services/authors.service'
 import { getBooks } from '@/services/books.service'
 import { booksDB } from '@/repositories'
-import {
-  chatDecisionJsonSchema,
-  chatDecisionSchema,
-  type ChatMessage,
-  geminiQuotaErrorSchema,
-} from '@/validation/chatSchemas'
-import { log } from '@/libs/logger'
-import { httpPolicy } from '@/constants/http'
-import { TimeMs } from '@/constants/time'
-import catalogueSearchPrompt from '@/resources/prompts/catalogueSearch.txt' with { type: 'text' }
-import type { BookQuery } from '@/types'
+import type { ChatDecision, ChatRequest } from '@/validation/chatSchemas'
+import { signChatContinuation } from '@/utils/chat.utils'
+import { type ChatTextUpdate, streamGeminiDecision } from '@/libs/geminiChat'
+import type { BookQuery, BookWithAuthor } from '@/types'
 import { ChatAction } from '@/types/enums'
 
-const systemInstruction = catalogueSearchPrompt.trimEnd()
+type ChatReply =
+  | { kind: ChatAction.Answer; text: string }
+  | { kind: ChatAction.Clarify | ChatAction.Unsupported }
+  | {
+      kind: 'results'
+      total: number
+      books: Pick<
+        BookWithAuthor,
+        'id' | 'title' | 'author' | 'imgUrl' | 'rating' | 'discountPrice'
+      >[]
+    }
+type ChatUpdate =
+  | ChatTextUpdate
+  | { event: 'reply'; data: ChatReply & { continuation: string } }
 
-const ai = env.geminiApiKey
-  ? new GoogleGenAI({
-      apiKey: env.geminiApiKey,
-      vertexai: false,
-      httpOptions: { retryOptions: { attempts: 2, httpStatusCodes: [503] } },
-    })
-  : undefined
-
-export async function getChatReply(
-  messages: ChatMessage[],
+export async function* streamChatReply(
+  request: ChatRequest,
   signal: AbortSignal,
-) {
-  if (!ai) {
-    throw new HTTPException(404)
-  }
+): AsyncGenerator<ChatUpdate, void> {
+  const { decision, interactionId } = yield* streamGeminiDecision(
+    request,
+    booksDB.getBookGenres,
+    signal,
+  )
+  signal.throwIfAborted()
 
-  const decision = await inferReply(ai, messages, signal)
+  const reply = await resolveChatReply(decision)
+  const continuation = await signChatContinuation(
+    interactionId,
+    env.geminiModel,
+  )
+  signal.throwIfAborted()
 
+  yield { event: 'reply', data: { ...reply, continuation } }
+}
+
+async function resolveChatReply(decision: ChatDecision): Promise<ChatReply> {
   if (decision.action === ChatAction.Answer) {
     return { kind: decision.action, text: decision.text }
   }
@@ -83,87 +90,5 @@ export async function getChatReply(
         discountPrice,
       }),
     ),
-  }
-}
-
-async function inferReply(
-  client: GoogleGenAI,
-  messages: ChatMessage[],
-  signal: AbortSignal,
-) {
-  const providerTimeout = AbortSignal.timeout(
-    httpPolicy.requestTimeoutMs - TimeMs.TwoSeconds,
-  )
-  const genres = await booksDB.getBookGenres()
-  const abortSignal = AbortSignal.any([signal, providerTimeout])
-  let finishReason: string | undefined
-
-  try {
-    abortSignal.throwIfAborted()
-
-    const response = await client.models.generateContent({
-      model: env.geminiModel,
-      contents: JSON.stringify({ genres, messages }),
-      config: {
-        systemInstruction,
-        responseMimeType: 'application/json',
-        responseJsonSchema: chatDecisionJsonSchema,
-        maxOutputTokens: 512,
-        abortSignal,
-      },
-    })
-
-    finishReason =
-      response.candidates?.[0]?.finishReason ??
-      response.promptFeedback?.blockReason
-
-    return chatDecisionSchema.parse(JSON.parse(response.text ?? 'null'))
-  } catch (error) {
-    if (providerTimeout.aborted) {
-      throw new HTTPException(504, {
-        message: 'Gemini chat request timed out',
-      })
-    }
-
-    if (error instanceof ApiError && error.status === 429) {
-      log.warn('Gemini chat request was rate limited', {
-        model: env.geminiModel,
-        status: error.status,
-        quotas: readGeminiQuotaViolations(error),
-      })
-
-      throw new HTTPException(429)
-    }
-
-    const diagnostic =
-      error instanceof ApiError
-        ? `HTTP ${error.status}`
-        : error instanceof Error
-          ? error.name
-          : 'unknown provider error'
-
-    throw new HTTPException(502, {
-      message: `Gemini chat request failed: ${diagnostic}`,
-      cause: {
-        finishReason,
-        validationIssues:
-          error instanceof z.ZodError
-            ? error.issues.map(({ code, path }) => ({ code, path }))
-            : undefined,
-      },
-    })
-  }
-}
-
-function readGeminiQuotaViolations(error: ApiError) {
-  try {
-    const body: unknown = JSON.parse(error.message)
-    const result = geminiQuotaErrorSchema.safeParse(body)
-
-    return result.data?.error.details?.flatMap(
-      ({ violations }) => violations ?? [],
-    )
-  } catch {
-    return undefined
   }
 }

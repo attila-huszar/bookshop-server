@@ -19,7 +19,7 @@ import type {
   BookUpdate,
   BookWithAuthor,
 } from '@/types'
-import { bookQueryBuilder } from './books.query'
+import { bookQueryBuilder, bookSortBuilder } from './books.query'
 
 const {
   id,
@@ -60,7 +60,7 @@ export async function getBooks(query?: BookQuery): Promise<{
     throw new Error('Failed to get book count')
   }
 
-  const booksRecords = await sqlite
+  const booksQuery = sqlite
     .select({
       id,
       title,
@@ -81,8 +81,12 @@ export async function getBooks(query?: BookQuery): Promise<{
     .from(booksTable)
     .leftJoin(authorsTable, eq(authorId, authorsTable.id))
     .where(conditions)
-    .limit(limit)
-    .offset(offset)
+
+  if (query?.sort) {
+    booksQuery.orderBy(...bookSortBuilder(query.sort))
+  }
+
+  const booksRecords = await booksQuery.limit(limit).offset(offset)
 
   return { booksRecords, booksCount: total.count }
 }

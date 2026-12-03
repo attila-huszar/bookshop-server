@@ -9,9 +9,13 @@ import {
   passwordSchema,
   registerSchema,
 } from '@/validation/authSchemas'
-import { bookQuerySchema } from '@/validation/bookQuerySchema'
+import {
+  bookQuerySchema,
+  bookRepositoryQuerySchema,
+} from '@/validation/bookQuerySchema'
 import { bookInsertSchema, bookUpdateSchema } from '@/validation/bookSchemas'
 import {
+  type ChatDecision,
   chatDecisionSchema,
   type ChatMessage,
   chatRequestSchema,
@@ -27,7 +31,7 @@ import {
   cmsUserUpdateSchema,
   profileUpdateSchema,
 } from '@/validation/userSchemas'
-import { ChatAction } from '@/types/enums'
+import { BookSort, ChatAction } from '@/types/enums'
 
 const item = {
   id: 1,
@@ -438,6 +442,38 @@ describe('request validation', () => {
         discountPrice: { gt: 15, lte: 15 },
       }).success,
     ).toBe(false)
+  })
+
+  it('accepts chat rankings with or without an explicit budget', () => {
+    const preference = {
+      action: ChatAction.Search,
+      genre: ['Science fiction'],
+      sort: BookSort.PriceAsc,
+    } satisfies ChatDecision
+    const budget = { ...preference, discountPrice: { lt: 15 } }
+
+    expect(chatDecisionSchema.parse(preference)).toEqual(preference)
+    expect(chatDecisionSchema.parse(budget)).toEqual(budget)
+    for (const sort of [
+      BookSort.PriceAsc,
+      BookSort.PriceDesc,
+      BookSort.RatingAsc,
+      BookSort.RatingDesc,
+    ]) {
+      const ranked = { ...budget, sort }
+      const { action, ...repositoryQuery } = ranked
+      expect(chatDecisionSchema.parse(ranked)).toEqual(ranked)
+      expect(bookRepositoryQuerySchema.parse(repositoryQuery)).toEqual(
+        repositoryQuery,
+      )
+    }
+    expect(
+      chatDecisionSchema.safeParse({ ...preference, sort: 'author_asc' })
+        .success,
+    ).toBe(false)
+    expect(bookQuerySchema.safeParse({ sort: BookSort.PriceAsc }).success).toBe(
+      false,
+    )
   })
 
   it('accepts user and assistant history ending with a user message', () => {

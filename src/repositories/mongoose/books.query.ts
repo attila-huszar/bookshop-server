@@ -1,5 +1,6 @@
-import { bookComparisonFields } from '@/constants/catalogue'
+import { bookComparisonFields, bookSortOrders } from '@/constants/catalogue'
 import type { BookQuery } from '@/types'
+import type { BookSort } from '@/types/enums'
 
 export function bookQueryBuilder(
   query?: BookQuery,
@@ -47,4 +48,8 @@ export function bookQueryBuilder(
   }
 
   return filter
+}
+
+export function bookSortBuilder(sort: BookSort) {
+  return Object.fromEntries(bookSortOrders[sort])
 }

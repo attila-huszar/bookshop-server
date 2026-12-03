@@ -33,6 +33,12 @@ type ErrorResponse = {
  * Response classification preserves public codes and sanitized validation details.
  */
 export function errorHandler(c: Context, error: unknown) {
+  const { body, status } = getRequestFailure(c, error)
+
+  return c.json(body, status)
+}
+
+export function getRequestFailure(c: Context, error: unknown) {
   const failure = classifyError(error, isJsonRequest(c))
 
   if (failure.status >= 500) {
@@ -44,7 +50,7 @@ export function errorHandler(c: Context, error: unknown) {
     })
   }
 
-  return c.json(failure.body, failure.status)
+  return failure
 }
 
 function classifyError(error: unknown, isJsonRequest: boolean): ErrorResponse {

@@ -24,6 +24,13 @@ export const enum BookCollection {
   Recommended = 'recommended',
 }
 
+export const enum BookSort {
+  PriceAsc = 'price_asc',
+  PriceDesc = 'price_desc',
+  RatingAsc = 'rating_asc',
+  RatingDesc = 'rating_desc',
+}
+
 export const enum ChatAction {
   Search = 'search',
   Answer = 'answer',

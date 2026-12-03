@@ -12,7 +12,7 @@ import type {
   BookUpdate,
   BookWithAuthor,
 } from '@/types'
-import { bookQueryBuilder } from './books.query'
+import { bookQueryBuilder, bookSortBuilder } from './books.query'
 
 type AggregateResult = {
   _id: null
@@ -53,7 +53,12 @@ export async function getBooks(query?: BookQuery): Promise<{
   }
 
   const booksCount = await BookModel.countDocuments(filter)
-  const booksRecords = await BookModel.find(filter)
+  const booksQuery = BookModel.find(filter)
+  if (query?.sort) {
+    booksQuery.sort(bookSortBuilder(query.sort))
+  }
+
+  const booksRecords = await booksQuery
     .populate('authorId', 'name')
     .skip(offset)
     .limit(limit)

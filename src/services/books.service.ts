@@ -7,9 +7,13 @@ export async function getBooks(query?: BookQuery): Promise<{
   booksRecords: ReturnType<typeof publicBookResponse>[]
   booksCount: number
 }> {
-  if (query?.featured || query?.recommended) {
-    const sampleSize = query.featured ? 3 : 4
-    const books = await booksDB.sampleBooks(sampleSize, query)
+  const collectionLimit = query?.featured
+    ? 3
+    : query?.recommended
+      ? 4
+      : undefined
+  if (collectionLimit && !query?.sort) {
+    const books = await booksDB.sampleBooks(collectionLimit, query)
 
     return {
       booksRecords: books.map(publicBookResponse),
@@ -17,7 +21,9 @@ export async function getBooks(query?: BookQuery): Promise<{
     }
   }
 
-  const books = await booksDB.getBooks(query)
+  const books = await booksDB.getBooks(
+    collectionLimit ? { ...query, limit: collectionLimit } : query,
+  )
 
   return {
     booksRecords: books.booksRecords.map(publicBookResponse),
