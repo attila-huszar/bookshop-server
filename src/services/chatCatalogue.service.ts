@@ -174,18 +174,38 @@ async function findRankedBooks(query: BookQuery) {
     return getBooks(query)
   }
 
-  const { booksRecords, booksCount } = await getBooks({
+  // The database keyword filter is a coarse substring OR match, so fetch every
+  // matching page and rank in memory; the rating sort keeps ties ordered by rating.
+  const first = await getBooks({
     ...query,
     sort: BookSort.RatingDesc,
     limit: PAGINATION.MAX_LIMIT,
+    page: 1,
   })
+  const booksRecords = [...first.booksRecords]
+  for (
+    let page = 2;
+    booksRecords.length < first.booksCount && page <= PAGINATION.MAX_PAGE;
+    page++
+  ) {
+    const next = await getBooks({
+      ...query,
+      sort: BookSort.RatingDesc,
+      limit: PAGINATION.MAX_LIMIT,
+      page,
+    })
+    if (!next.booksRecords.length) {
+      break
+    }
+
+    booksRecords.push(...next.booksRecords)
+  }
+
+  const ranked = rankCatalogueBooks(booksRecords, query.keywords)
+
   return {
-    booksRecords: rankCatalogueBooks(
-      booksRecords,
-      query.keywords,
-      chatBookLimit,
-    ),
-    booksCount,
+    booksRecords: ranked.slice(0, chatBookLimit),
+    booksCount: ranked.length,
   }
 }
 

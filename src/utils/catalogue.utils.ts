@@ -61,18 +61,20 @@ export function findCatalogueMatches<T>(
 
 export function rankCatalogueBooks<
   T extends Pick<Book, 'title' | 'genre' | 'description'>,
->(books: readonly T[], keywords: readonly string[], limit: number): T[] {
+>(books: readonly T[], keywords: readonly string[]): T[] {
   const terms = keywords.map(normalizeCatalogueText).filter(Boolean)
-  const ranked = books.map((book) => {
-    const text = normalizeCatalogueText(
-      `${book.title} ${book.genre} ${book.description}`,
-    )
+  return books
+    .map((book) => {
+      const text = ` ${normalizeCatalogueText(
+        `${book.title} ${book.genre} ${book.description}`,
+      )} `
+      const score = terms.filter((term) => text.includes(` ${term} `)).length
 
-    return { book, score: terms.filter((term) => text.includes(term)).length }
-  })
-  ranked.sort((left, right) => right.score - left.score)
-
-  return ranked.slice(0, limit).map(({ book }) => book)
+      return { book, score }
+    })
+    .filter(({ score }) => score > 0)
+    .sort((left, right) => right.score - left.score)
+    .map(({ book }) => book)
 }
 
 function editDistance(left: string, right: string, limit: number) {
