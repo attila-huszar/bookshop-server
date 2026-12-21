@@ -5,4 +5,7 @@ export { googleSignInMiddleware } from './googleSignIn.middleware'
 export { optionalAuthMiddleware } from './optionalAuth.middleware'
 export { paymentAccessMiddleware } from './paymentAccess.middleware'
 export { payloadLimiter } from './payloadLimiter.middleware'
-export { createRateLimitMiddleware } from './rateLimit.middleware'
+export {
+  createRateLimitMiddleware,
+  getRateLimitClientKey,
+} from './rateLimit.middleware'
