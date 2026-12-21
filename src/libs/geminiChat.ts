@@ -14,7 +14,7 @@ import {
   type ChatRequest,
   geminiQuotaErrorSchema,
 } from '@/validation/chatSchemas'
-import { readChatInteractionId } from '@/utils/chat.utils'
+import { readChatInteractionId, withChatAbort } from '@/utils/chat.utils'
 import { httpPolicy } from '@/constants/http'
 import { TimeMs } from '@/constants/time'
 import catalogueSearchPrompt from '@/resources/prompts/catalogueSearch.txt' with { type: 'text' }
@@ -36,8 +36,11 @@ const client = env.geminiApiKey
 
 export async function* streamGeminiDecision(
   request: ChatRequest,
-  getCatalogue: () => Promise<ChatCatalogueContext>,
+  getCatalogue: (signal: AbortSignal) => Promise<ChatCatalogueContext>,
   signal: AbortSignal,
+  deadline: AbortSignal = AbortSignal.timeout(
+    httpPolicy.chatRequestTimeoutMs - TimeMs.TwoSeconds,
+  ),
 ): AsyncGenerator<
   ChatTextUpdate,
   {
@@ -50,11 +53,24 @@ export async function* streamGeminiDecision(
     throw new HTTPException(404)
   }
 
-  const providerTimeout = AbortSignal.timeout(
-    httpPolicy.requestTimeoutMs - TimeMs.TwoSeconds,
-  )
-  const catalogue = await getCatalogue()
-  const abortSignal = AbortSignal.any([signal, providerTimeout])
+  const abortSignal = AbortSignal.any([signal, deadline])
+  let catalogue: ChatCatalogueContext
+
+  try {
+    abortSignal.throwIfAborted()
+    catalogue = await withChatAbort(getCatalogue(abortSignal), abortSignal)
+  } catch (error) {
+    if (deadline.aborted) {
+      throw new HTTPException(504, { message: 'Chat request timed out' })
+    }
+
+    if (signal.aborted) {
+      throw new HTTPException(408)
+    }
+
+    throw error
+  }
+
   let interactionId: string | undefined
   let providerState: string | undefined
   let providerCode: string | undefined
@@ -128,14 +144,14 @@ export async function* streamGeminiDecision(
       decision: chatDecisionSchema.parse(JSON.parse(output)),
     }
   } catch (error) {
-    if (signal.aborted) {
-      throw new HTTPException(408)
-    }
-
-    if (providerTimeout.aborted) {
+    if (deadline.aborted) {
       throw new HTTPException(504, {
         message: 'Gemini chat request timed out',
       })
+    }
+
+    if (signal.aborted) {
+      throw new HTTPException(408)
     }
 
     const status = getGeminiStatus(error)
@@ -206,7 +222,10 @@ export async function openInteraction(
     )
 
   const previousInteractionId = continuation
-    ? await readChatInteractionId(continuation, env.geminiModel)
+    ? await withChatAbort(
+        readChatInteractionId(continuation, env.geminiModel),
+        signal,
+      )
     : undefined
 
   signal.throwIfAborted()

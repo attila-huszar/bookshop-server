@@ -1,7 +1,6 @@
 import { serveStatic } from '@hono/bun'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
-import { timeout } from 'hono/timeout'
 import { trimTrailingSlash } from 'hono/trailing-slash'
 import { isDatabaseReady } from '@/db'
 import { env } from '@/config/env'
@@ -23,14 +22,14 @@ import {
   authAdminMiddleware,
   authMiddleware,
   createCsrfMiddleware,
-  createRateLimitMiddleware,
   googleSignInMiddleware,
   optionalAuthMiddleware,
   payloadLimiter,
   paymentAccessMiddleware,
+  rateLimiter,
+  requestTimeout,
 } from '@/middleware'
 import { formatUptime } from '@/utils/date.utils'
-import { httpPolicy } from '@/constants/http'
 import { API } from '@/constants/paths'
 import { errorHandler } from '@/errors/errorHandler'
 import { HttpErrorCode } from '@/types/enums'
@@ -64,11 +63,11 @@ export function createApp(isReady: () => boolean = isDatabaseReady) {
 
   app.use(
     '*',
-    createRateLimitMiddleware(),
+    rateLimiter(),
     trimTrailingSlash(),
     corsMiddleware,
     payloadLimiter,
-    timeout(httpPolicy.requestTimeoutMs),
+    requestTimeout,
   )
   app.use(API.favicon, serveStatic({ path: './static/favicon.ico' }))
 

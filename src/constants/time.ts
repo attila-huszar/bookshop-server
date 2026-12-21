@@ -3,6 +3,7 @@ export const enum TimeMs {
   TwoSeconds = 2 * OneSecond,
   FiveSeconds = 5 * OneSecond,
   TenSeconds = 10 * OneSecond,
+  FifteenSeconds = 15 * OneSecond,
   ThirtySeconds = 30 * OneSecond,
   FortyFiveSeconds = 45 * OneSecond,
   OneMinute = 60 * OneSecond,

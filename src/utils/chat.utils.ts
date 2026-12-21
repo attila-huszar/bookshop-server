@@ -5,6 +5,25 @@ import { TimeMs } from '@/constants/time'
 
 const continuationIssuer = 'bookshop-chat'
 
+export async function withChatAbort<T>(
+  task: T | Promise<T>,
+  signal: AbortSignal,
+): Promise<T> {
+  signal.throwIfAborted()
+
+  const pending = Promise.resolve(task)
+  const interrupted = Promise.withResolvers<never>()
+  const onAbort = () => interrupted.reject(signal.reason)
+
+  signal.addEventListener('abort', onAbort, { once: true })
+
+  try {
+    return await Promise.race([pending, interrupted.promise])
+  } finally {
+    signal.removeEventListener('abort', onAbort)
+  }
+}
+
 function getContinuationSecret() {
   // Domain-separate chat tokens from cookies signed with the same root secret.
   return createHmac('sha256', env.cookieSecret!)
