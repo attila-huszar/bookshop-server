@@ -10,36 +10,24 @@ import {
 
 const assistantText = z.string().trim().min(1).max(1_000)
 
-export const chatRequestSchema = z
-  .strictObject({
-    messages: z
-      .array(
-        z.discriminatedUnion('role', [
-          z.strictObject({
-            role: z.literal('user'),
-            text: z.string().trim().min(1).max(500),
-          }),
-          z.strictObject({ role: z.literal('assistant'), text: assistantText }),
-        ]),
-      )
-      .min(1)
-      .max(11)
-      .refine((messages) => messages.at(-1)?.role === 'user', {
-        message: 'Conversation must end with a user message',
-      }),
-    continuation: z
-      .strictObject({
-        token: z.string().min(1).max(2_048),
-        newMessageCount: z.int().positive(),
-      })
-      .optional(),
-    catalogueBookIds: z.array(z.int().positive()).max(55).optional(),
-  })
-  .refine(
-    ({ messages, continuation }) =>
-      !continuation || continuation.newMessageCount <= messages.length,
-    { path: ['continuation', 'newMessageCount'] },
-  )
+export const chatRequestSchema = z.strictObject({
+  messages: z
+    .array(
+      z.discriminatedUnion('role', [
+        z.strictObject({
+          role: z.literal('user'),
+          text: z.string().trim().min(1).max(500),
+        }),
+        z.strictObject({ role: z.literal('assistant'), text: assistantText }),
+      ]),
+    )
+    .min(1)
+    .refine((messages) => messages.at(-1)?.role === 'user', {
+      message: 'Conversation must end with a user message',
+    }),
+  continuation: z.string().min(1).max(2_048).optional(),
+  catalogueBookIds: z.array(z.int().positive()).optional(),
+})
 
 export type ChatRequest = z.infer<typeof chatRequestSchema>
 export type ChatMessage = ChatRequest['messages'][number]

@@ -202,17 +202,13 @@ async function openInteraction(
     )
 
   const previousInteractionId = continuation
-    ? await readChatInteractionId(continuation.token, env.geminiModel)
+    ? await readChatInteractionId(continuation, env.geminiModel)
     : undefined
-  const input =
-    previousInteractionId && continuation
-      ? messages.slice(-continuation.newMessageCount)
-      : messages
 
   signal.throwIfAborted()
 
   try {
-    return await start(input, previousInteractionId)
+    return await start(messages, previousInteractionId)
   } catch (error) {
     if (!previousInteractionId || getGeminiStatus(error) !== 404) {
       throw error
