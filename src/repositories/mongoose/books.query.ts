@@ -1,3 +1,4 @@
+import { unicodeCaseInsensitivePattern } from '@/utils/string.utils'
 import { bookComparisonFields, bookSortOrders } from '@/constants/catalogue'
 import type { BookQuery } from '@/types'
 import type { BookSort } from '@/types/enums'
@@ -71,7 +72,7 @@ export function bookQueryBuilder(
 }
 
 function containsText(value: string) {
-  return { $regex: value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' }
+  return { $regex: unicodeCaseInsensitivePattern(value), $options: 'i' }
 }
 
 export function bookSortBuilder(sort: BookSort) {

@@ -10,6 +10,7 @@ import {
 } from 'drizzle-orm'
 import { sqlite } from '@/database/sqlite'
 import { authorsTable, booksTable } from '@/models/sqlite'
+import { unicodeContains } from '@/utils/string.utils'
 import { catalogueFilterDefaults } from '@/constants/catalogue'
 import { PAGINATION } from '@/constants/pagination'
 import type {
@@ -225,9 +226,8 @@ export async function searchBooks(
   search: string,
   limit: number,
 ): Promise<BookWithAuthor[]> {
-  const pattern = `%${search.replace(/[\\%_]/g, '\\$&')}%`
-  const titleMatches = sql`${title} LIKE ${pattern} ESCAPE ${'\\'}`
-  const authorMatches = sql`${authorsTable.name} LIKE ${pattern} ESCAPE ${'\\'}`
+  const titleMatches = unicodeContains(title, search)
+  const authorMatches = unicodeContains(authorsTable.name, search)
 
   return sqlite
     .select({ ...getTableColumns(booksTable), author: authorsTable.name })

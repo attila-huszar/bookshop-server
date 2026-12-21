@@ -3,6 +3,7 @@ import type {
   BookDocPopulatedWithAuthorId,
   BookDocPopulatedWithAuthorName,
 } from '@/models/mongo/BookModel'
+import { unicodeCaseInsensitivePattern } from '@/utils/string.utils'
 import { catalogueFilterDefaults } from '@/constants/catalogue'
 import { PAGINATION } from '@/constants/pagination'
 import type {
@@ -272,7 +273,7 @@ export async function searchBooks(
   search: string,
   limit: number,
 ): Promise<BookWithAuthor[]> {
-  const pattern = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const pattern = unicodeCaseInsensitivePattern(search)
   const match = { $regex: pattern, $options: 'i' }
 
   return BookModel.aggregate<BookWithAuthor>([

@@ -31,6 +31,7 @@ import {
   cmsUserUpdateSchema,
   profileUpdateSchema,
 } from '@/validation/userSchemas'
+import { unicodeCaseInsensitivePattern } from '@/utils/string.utils'
 import { BookSort, ChatAction } from '@/types/enums'
 
 const item = {
@@ -510,6 +511,18 @@ describe('request validation', () => {
     expect(
       chatDecisionSchema.safeParse({ ...reply, title: 'A Book' }).success,
     ).toBe(false)
+  })
+
+  it('expands Unicode case variants without ignoring accents', () => {
+    for (const value of ['ÁRVÍZ ŐŰ', 'árvíz őű']) {
+      const pattern = new RegExp(unicodeCaseInsensitivePattern(value), 'i')
+
+      expect(pattern.test('ÁRVÍZ ŐŰ')).toBe(true)
+      expect(pattern.test('árvíz őű')).toBe(true)
+      expect(pattern.test('Arviz OOu')).toBe(false)
+    }
+
+    expect(unicodeCaseInsensitivePattern('[Á].*')).toBe('\\[(?:Á|á)\\]\\.\\*')
   })
 
   it('rejects invalid and inverted query filters', () => {

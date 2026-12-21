@@ -5,6 +5,7 @@ import { eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/bun-sqlite'
 import { migrate } from 'drizzle-orm/bun-sqlite/migrator'
 import { env } from '@/config'
+import { registerSqliteFunctions } from '@/database/sqlite'
 import { emailOutboxTable } from '@/models/sqlite/emailOutboxTable'
 import { ordersTable } from '@/models/sqlite/ordersTable'
 import { orderInsertSchema, orderUpdateSchema } from '@/validation/orderSchemas'
@@ -17,6 +18,7 @@ import {
 import { UserErrorCode } from '@/types/enums'
 
 const database = new Database(':memory:')
+registerSqliteFunctions(database)
 const sqlite = drizzle(database)
 
 migrate(sqlite, { migrationsFolder: 'src/database/migrations' })
@@ -103,6 +105,61 @@ describe('SQLite combined book search', () => {
       (await books.searchBooks('10%_\\', 10)).map((book) => book.title),
     ).toEqual(['Literal 10%_\\ sale'])
     expect(await books.searchBooks("%' OR 1=1 --", 10)).toEqual([])
+  })
+})
+
+describe('SQLite Unicode catalogue matching', () => {
+  beforeEach(async () => {
+    const author = await authors.insertAuthor({
+      name: 'ÁRVÍZ ŐSZ',
+      fullName: '',
+      birthYear: '',
+      deathYear: '',
+      homeland: '',
+      biography: '',
+    })
+
+    await books.insertBook({
+      authorId: author.id,
+      title: 'Árvízi Ű',
+      genre: 'Fiction',
+      imgUrl: 'book.jpg',
+      description: 'Őszi történet',
+      publishYear: 2020,
+      rating: 4,
+      price: 10,
+      discount: 0,
+      discountPrice: 10,
+      topSellers: false,
+      featured: false,
+    })
+  })
+
+  it('matches Hungarian case variants in author, title, and keyword searches', async () => {
+    expect(
+      (await authors.getAuthorsBySearch('árvíz')).map(({ name }) => name),
+    ).toEqual(['ÁRVÍZ ŐSZ'])
+    expect(
+      (await books.searchBooks('árvíz', 10)).map(({ title }) => title),
+    ).toEqual(['Árvízi Ű'])
+    expect(
+      (await books.getBooks({ title: 'ÁRVÍZ' })).booksRecords.map(
+        ({ title }) => title,
+      ),
+    ).toEqual(['Árvízi Ű'])
+    expect(
+      (await books.getBooks({ keywords: ['Ő'] })).booksRecords.map(
+        ({ title }) => title,
+      ),
+    ).toEqual(['Árvízi Ű'])
+  })
+
+  it('keeps accents significant', async () => {
+    expect(await books.getBooks({ title: 'Arviz' })).toEqual({
+      booksRecords: [],
+      booksCount: 0,
+    })
+    expect(await authors.getAuthorsBySearch('Arviz')).toEqual([])
   })
 })
 

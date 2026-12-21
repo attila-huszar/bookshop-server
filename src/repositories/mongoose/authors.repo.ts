@@ -1,4 +1,5 @@
 import { AuthorModel } from '@/models/mongo'
+import { unicodeCaseInsensitivePattern } from '@/utils/string.utils'
 import { NotFound } from '@/errors'
 import type {
   Author,
@@ -45,7 +46,7 @@ export async function getAuthorsBySearch(
   const authors = await AuthorModel.find(
     {
       name: {
-        $regex: searchString.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+        $regex: unicodeCaseInsensitivePattern(searchString),
         $options: 'i',
       },
     },
