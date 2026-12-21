@@ -182,7 +182,11 @@ async function openInteraction(
       {
         model: env.geminiModel,
         previous_interaction_id: previousInteractionId,
-        input: JSON.stringify({ genres, authorNames, messages: input }),
+        input: JSON.stringify(
+          previousInteractionId
+            ? { messages: input }
+            : { genres, authorNames, messages: input },
+        ),
         system_instruction: systemInstruction,
         response_format: {
           type: 'text',
