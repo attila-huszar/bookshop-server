@@ -7,12 +7,12 @@ import { NotFound } from '@/errors'
 export const books = new Hono()
 
 books.get(API.books.root, async (c) => {
-  const rawQuery = Object.fromEntries(
-    Object.entries(c.req.queries()).map(([key, values]) => [
-      key,
-      values.length === 1 ? values[0] : values,
-    ]),
-  )
+  const rawQuery: Record<string, string | string[]> = {}
+  for (const [key, values] of Object.entries(c.req.queries())) {
+    if (values !== undefined) {
+      rawQuery[key] = values.length === 1 ? values[0]! : values
+    }
+  }
   const query = validate(bookQuerySchema, rawQuery)
 
   if (query?.id) {
