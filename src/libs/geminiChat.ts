@@ -170,7 +170,7 @@ export async function* streamGeminiDecision(
   }
 }
 
-async function openInteraction(
+export async function openInteraction(
   client: GoogleGenAI,
   { messages, continuation }: ChatRequest,
   { genres, authors }: ChatCatalogueContext,
