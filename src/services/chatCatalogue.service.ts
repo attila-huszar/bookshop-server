@@ -1,11 +1,13 @@
 import { getBooks } from '@/services/books.service'
-import { booksDB } from '@/repositories'
+import { authorsDB, booksDB } from '@/repositories'
 import type { ChatDecision } from '@/validation/chatSchemas'
 import {
   findCatalogueMatches,
   rankCatalogueBooks,
 } from '@/utils/catalogue.utils'
+import { createTtlCache } from '@/utils/ttlCache.utils'
 import { PAGINATION } from '@/constants/pagination'
+import { TimeMs } from '@/constants/time'
 import type { AuthorReference, BookQuery, BookWithAuthor } from '@/types'
 import { BookSort, ChatAction } from '@/types/enums'
 
@@ -37,6 +39,21 @@ const emptyResults = {
 } satisfies CatalogueReply
 const chatBookLimit = 5
 const alternativeLimit = 3
+const catalogueLookupTtlMs = TimeMs.OneMinute
+
+export const getChatCatalogueContext = createTtlCache(async () => {
+  const [genres, authors] = await Promise.all([
+    booksDB.getBookGenres(),
+    authorsDB.getAuthorReferences(),
+  ])
+
+  return { genres, authors }
+}, catalogueLookupTtlMs)
+
+const getChatBookReferences = createTtlCache(
+  () => booksDB.getBookReferences(),
+  catalogueLookupTtlMs,
+)
 
 export async function searchChatCatalogue(
   decision: SearchDecision,
@@ -62,7 +79,7 @@ export async function searchChatCatalogue(
     query.authorId = matches[0]!.id
   }
 
-  const references = title || similarTo ? await booksDB.getBookReferences() : []
+  const references = title || similarTo ? await getChatBookReferences() : []
   const findTitle = (name: string) =>
     findCatalogueMatches(name, references, (book) => book.title)
   if (title) {

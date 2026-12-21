@@ -2,9 +2,9 @@ import { env } from '@/config/env'
 import {
   type CatalogueReply,
   compareChatBooks,
+  getChatCatalogueContext,
   searchChatCatalogue,
 } from '@/services/chatCatalogue.service'
-import { authorsDB, booksDB } from '@/repositories'
 import type { ChatDecision, ChatRequest } from '@/validation/chatSchemas'
 import { signChatContinuation } from '@/utils/chat.utils'
 import {
@@ -28,7 +28,7 @@ export async function* streamChatReply(
 ): AsyncGenerator<ChatUpdate, void> {
   const { decision, interactionId, catalogue } = yield* streamGeminiDecision(
     request,
-    getCatalogueContext,
+    getChatCatalogueContext,
     signal,
   )
   signal.throwIfAborted()
@@ -45,15 +45,6 @@ export async function* streamChatReply(
   signal.throwIfAborted()
 
   yield { event: 'reply', data: { ...reply, continuation } }
-}
-
-async function getCatalogueContext(): Promise<ChatCatalogueContext> {
-  const [genres, authors] = await Promise.all([
-    booksDB.getBookGenres(),
-    authorsDB.getAuthorReferences(),
-  ])
-
-  return { genres, authors }
 }
 
 function resolveChatReply(

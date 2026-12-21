@@ -26,6 +26,7 @@
     "hono-rate-limiter": "^0.5.5",
     "http-status": "^2.1.0",
     "ioredis": "^6.2.0",
+    "lru-cache": "^11.6.4",
     "mjml": "^5.4.1",
     "mongoose": "^9.13.6",
     "nodemailer": "^10.6.10",
