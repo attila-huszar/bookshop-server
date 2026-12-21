@@ -78,17 +78,21 @@ export async function searchChatCatalogue(
     query.bookIds = matches.map((book) => book.id)
   }
 
+  let similarReferenceId: number | undefined
+
   if (similarTo) {
     const { matches } = findTitle(similarTo)
     if (matches.length) {
       query.excludeBookIds = matches.map((book) => book.id)
+      if (matches.length === 1) {
+        similarReferenceId = matches[0]!.id
+      }
     }
 
     if (!themes && !query.genre) {
-      const reference =
-        matches.length === 1
-          ? await booksDB.getBookById(matches[0]!.id)
-          : undefined
+      const reference = similarReferenceId
+        ? await booksDB.getBookById(similarReferenceId)
+        : undefined
       if (!reference) {
         return { kind: ChatAction.Clarify }
       }
@@ -107,6 +111,26 @@ export async function searchChatCatalogue(
       kind: 'results',
       total: booksCount,
       books: booksRecords.map(toCatalogueBook),
+    }
+  }
+
+  const genreFallbackReferenceId = themes && !query.genre && similarReferenceId
+
+  if (genreFallbackReferenceId) {
+    const reference = await booksDB.getBookById(genreFallbackReferenceId)
+    if (reference) {
+      const fallback = await findRankedBooks({
+        ...query,
+        keywords: undefined,
+        genre: [reference.genre],
+      })
+      if (fallback.booksCount) {
+        return {
+          kind: 'results',
+          total: fallback.booksCount,
+          books: fallback.booksRecords.map(toCatalogueBook),
+        }
+      }
     }
   }
 
