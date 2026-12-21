@@ -189,7 +189,7 @@ async function openInteraction(
           mime_type: 'application/json',
           schema: chatDecisionJsonSchema,
         },
-        generation_config: { max_output_tokens: 512 },
+        generation_config: { max_output_tokens: 256 },
         store: true,
         stream: true,
         automatic_continuation: false,

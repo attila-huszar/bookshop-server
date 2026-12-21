@@ -14,3 +14,4 @@
 - Keep control flow readable: use braces for guards/loops and blank lines before returns/switches and between logical sections. Avoid rest destructuring in function parameters; prefer named parameters or typed input objects.
 - Run `bun run typecheck`, `bun run lint`, and `bun run format:check`. Validate Compose changes with `docker compose config --quiet`. State explicitly when live provider/database checks were not available.
 - Keep README.md focused on project basics and setup. Put this app's feature, architecture, and operational details in `docs/architecture.md`; link to `../bookshop-client/docs/architecture.md` for frontend responsibilities. Keep agent instructions here.
+- The project runs on free tiers only. Storefront chat defaults to `gemini-3.5-flash-lite` (free tier) via `GEMINI_MODEL`; keep the chat model on a free-tier option such as `gemini-3.5-flash-lite` or `gemini-helium`.
