@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test'
 import type { BookQuery, BookWithAuthor } from '@/types'
-import { ChatAction } from '@/types/enums'
+import { BookSort, ChatAction } from '@/types/enums'
 import { mockBooksDB } from './test-setup'
 
 const { compareChatBooks, searchChatCatalogue } =
@@ -110,6 +110,43 @@ describe('chat catalogue service', () => {
       kind: 'comparison',
       metric: 'price',
       books: [{ id: 2 }, { id: 1 }],
+    })
+  })
+
+  it('applies whole-keyword ranking before the requested sort', async () => {
+    const records = [
+      { ...book(1, 10), title: 'Deserted', description: 'Nothing relevant' },
+      { ...book(2, 20), title: 'Desert', description: 'Nothing relevant' },
+      { ...book(3, 30), title: 'Other', description: 'A desert journey' },
+      { ...book(4, 40), title: 'Desert', description: 'Nothing relevant' },
+    ]
+    mockBooksDB.getBooks.mockImplementation((query?: BookQuery) => {
+      const selected =
+        query?.sort === BookSort.PriceAsc
+          ? [...records].sort(
+              (left, right) => left.discountPrice - right.discountPrice,
+            )
+          : records
+
+      return Promise.resolve({
+        booksRecords: selected.slice(0, query?.limit ?? selected.length),
+        booksCount: selected.length,
+      })
+    })
+
+    const result = await searchChatCatalogue(
+      {
+        action: ChatAction.Search,
+        themes: ['desert'],
+        sort: BookSort.PriceAsc,
+      },
+      [],
+    )
+
+    expect(result).toMatchObject({
+      kind: 'results',
+      total: 3,
+      books: [{ id: 2 }, { id: 3 }, { id: 4 }],
     })
   })
 })

@@ -6,9 +6,10 @@ import {
   rankCatalogueBooks,
 } from '@/utils/catalogue.utils'
 import { createTtlCache } from '@/utils/ttlCache.utils'
+import { bookSortOrders } from '@/constants/catalogue'
 import { PAGINATION } from '@/constants/pagination'
 import { TimeMs } from '@/constants/time'
-import type { AuthorReference, BookQuery, BookWithAuthor } from '@/types'
+import type { AuthorReference, Book, BookQuery, BookWithAuthor } from '@/types'
 import { BookSort, ChatAction } from '@/types/enums'
 
 type SearchDecision = Extract<ChatDecision, { action: ChatAction.Search }>
@@ -39,26 +40,34 @@ const emptyResults = {
 } satisfies CatalogueReply
 const chatBookLimit = 5
 const alternativeLimit = 3
+const cataloguePageBatchSize = 4
 const catalogueLookupTtlMs = TimeMs.OneMinute
 
-export const getChatCatalogueContext = createTtlCache(async () => {
+export const getChatCatalogueContext = createTtlCache(async (signal) => {
+  signal.throwIfAborted()
   const [genres, authors] = await Promise.all([
     booksDB.getBookGenres(),
     authorsDB.getAuthorReferences(),
   ])
+  signal.throwIfAborted()
 
   return { genres, authors }
 }, catalogueLookupTtlMs)
 
-const getChatBookReferences = createTtlCache(
-  () => booksDB.getBookReferences(),
-  catalogueLookupTtlMs,
-)
+const getChatBookReferences = createTtlCache(async (signal) => {
+  signal.throwIfAborted()
+  const references = await booksDB.getBookReferences()
+  signal.throwIfAborted()
+
+  return references
+}, catalogueLookupTtlMs)
 
 export async function searchChatCatalogue(
   decision: SearchDecision,
   authors: AuthorReference[],
+  signal?: AbortSignal,
 ): Promise<CatalogueReply> {
+  signal?.throwIfAborted()
   const { action, author, title, similarTo, themes, ...filters } = decision
   const query: BookQuery = { ...filters, limit: chatBookLimit }
 
@@ -79,7 +88,9 @@ export async function searchChatCatalogue(
     query.authorId = matches[0]!.id
   }
 
-  const references = title || similarTo ? await getChatBookReferences() : []
+  const references =
+    title || similarTo ? await getChatBookReferences(signal) : []
+  signal?.throwIfAborted()
   const findTitle = (name: string) =>
     findCatalogueMatches(name, references, (book) => book.title)
   if (title) {
@@ -110,6 +121,7 @@ export async function searchChatCatalogue(
       const reference = similarReferenceId
         ? await booksDB.getBookById(similarReferenceId)
         : undefined
+      signal?.throwIfAborted()
       if (!reference) {
         return { kind: ChatAction.Clarify }
       }
@@ -122,7 +134,8 @@ export async function searchChatCatalogue(
     query.keywords = [...new Set(themes.map((term) => term.toLowerCase()))]
   }
 
-  const { booksRecords, booksCount } = await findRankedBooks(query)
+  const { booksRecords, booksCount } = await findRankedBooks(query, signal)
+  signal?.throwIfAborted()
   if (booksCount) {
     return {
       kind: 'results',
@@ -135,12 +148,16 @@ export async function searchChatCatalogue(
 
   if (genreFallbackReferenceId) {
     const reference = await booksDB.getBookById(genreFallbackReferenceId)
+    signal?.throwIfAborted()
     if (reference) {
-      const fallback = await findRankedBooks({
-        ...query,
-        keywords: undefined,
-        genre: [reference.genre],
-      })
+      const fallback = await findRankedBooks(
+        {
+          ...query,
+          keywords: undefined,
+          genre: [reference.genre],
+        },
+        signal,
+      )
       if (fallback.booksCount) {
         return {
           kind: 'results',
@@ -151,7 +168,8 @@ export async function searchChatCatalogue(
     }
   }
 
-  const alternatives = await findPriceAlternatives(query)
+  const alternatives = await findPriceAlternatives(query, signal)
+  signal?.throwIfAborted()
 
   return alternatives.length ? { ...emptyResults, alternatives } : emptyResults
 }
@@ -159,7 +177,9 @@ export async function searchChatCatalogue(
 export async function compareChatBooks(
   decision: CompareDecision,
   catalogueBookIds: number[] = [],
+  signal?: AbortSignal,
 ): Promise<CatalogueReply> {
+  signal?.throwIfAborted()
   const displayed = new Set(catalogueBookIds)
   const bookIds = [...new Set(decision.bookIds)]
   if (bookIds.some((id) => !displayed.has(id))) {
@@ -167,6 +187,7 @@ export async function compareChatBooks(
   }
 
   const { booksRecords } = await getBooks({ bookIds, limit: bookIds.length })
+  signal?.throwIfAborted()
   if (!booksRecords.length) {
     return emptyResults
   }
@@ -186,47 +207,98 @@ export async function compareChatBooks(
   return { kind: 'comparison', metric: decision.metric, books }
 }
 
-async function findRankedBooks(query: BookQuery) {
-  if (!query.keywords || query.sort) {
-    return getBooks(query)
+async function findRankedBooks(query: BookQuery, signal?: AbortSignal) {
+  signal?.throwIfAborted()
+  if (!query.keywords) {
+    const result = await getBooks(query)
+    signal?.throwIfAborted()
+
+    return result
   }
 
   // The database keyword filter is a coarse substring OR match, so fetch every
-  // matching page and rank in memory; the rating sort keeps ties ordered by rating.
+  // matching page and rank in memory. Rating order provides stable tie ordering;
+  // an explicitly requested sort is applied after ranking below.
   const first = await getBooks({
     ...query,
     sort: BookSort.RatingDesc,
     limit: PAGINATION.MAX_LIMIT,
     page: 1,
   })
+  signal?.throwIfAborted()
   const booksRecords = [...first.booksRecords]
-  for (
-    let page = 2;
-    booksRecords.length < first.booksCount && page <= PAGINATION.MAX_PAGE;
-    page++
-  ) {
-    const next = await getBooks({
-      ...query,
-      sort: BookSort.RatingDesc,
-      limit: PAGINATION.MAX_LIMIT,
-      page,
-    })
-    if (!next.booksRecords.length) {
-      break
-    }
+  const pageCount = Math.min(
+    PAGINATION.MAX_PAGE,
+    Math.ceil(first.booksCount / PAGINATION.MAX_LIMIT),
+  )
+  let finished = false
 
-    booksRecords.push(...next.booksRecords)
+  for (
+    let firstPage = 2;
+    firstPage <= pageCount && !finished;
+    firstPage += cataloguePageBatchSize
+  ) {
+    const batch = await Promise.all(
+      Array.from(
+        {
+          length: Math.min(cataloguePageBatchSize, pageCount - firstPage + 1),
+        },
+        (_, index) => {
+          signal?.throwIfAborted()
+
+          return getBooks({
+            ...query,
+            sort: BookSort.RatingDesc,
+            limit: PAGINATION.MAX_LIMIT,
+            page: firstPage + index,
+          })
+        },
+      ),
+    )
+    signal?.throwIfAborted()
+
+    for (const next of batch) {
+      if (!next.booksRecords.length) {
+        finished = true
+        break
+      }
+
+      booksRecords.push(...next.booksRecords)
+
+      if (booksRecords.length >= first.booksCount) {
+        finished = true
+        break
+      }
+    }
   }
 
   const ranked = rankCatalogueBooks(booksRecords, query.keywords)
+  const sorted = query.sort ? sortCatalogueBooks(ranked, query.sort) : ranked
 
   return {
-    booksRecords: ranked.slice(0, chatBookLimit),
-    booksCount: ranked.length,
+    booksRecords: sorted.slice(0, chatBookLimit),
+    booksCount: sorted.length,
   }
 }
 
-async function findPriceAlternatives({ discountPrice, ...filters }: BookQuery) {
+function sortCatalogueBooks<
+  T extends Pick<Book, 'id' | 'discountPrice' | 'rating'>,
+>(books: readonly T[], sort: BookSort): T[] {
+  return [...books].sort((left, right) => {
+    for (const [field, direction] of bookSortOrders[sort]) {
+      const difference = (left[field] - right[field]) * direction
+      if (difference !== 0) {
+        return difference
+      }
+    }
+
+    return 0
+  })
+}
+
+async function findPriceAlternatives(query: BookQuery, signal?: AbortSignal) {
+  const { discountPrice, ...filters } = query
+  signal?.throwIfAborted()
   if (!discountPrice) {
     return []
   }
@@ -253,6 +325,7 @@ async function findPriceAlternatives({ discountPrice, ...filters }: BookQuery) {
           limit: alternativeLimit,
         }),
   ])
+  signal?.throwIfAborted()
   const distance = (price: number) =>
     Math.max((minimum ?? -Infinity) - price, price - (maximum ?? Infinity))
 

@@ -12,6 +12,7 @@ export async function withChatAbort<T>(
   signal.throwIfAborted()
 
   const pending = Promise.resolve(task)
+  void pending.catch(() => undefined)
   const interrupted = Promise.withResolvers<never>()
   const onAbort = () => interrupted.reject(signal.reason)
 

@@ -44,7 +44,12 @@ export async function* streamChatReply(
     chatSignal.throwIfAborted()
 
     const reply = await withChatAbort(
-      resolveChatReply(decision, catalogue, request.catalogueBookIds),
+      resolveChatReply(
+        decision,
+        catalogue,
+        request.catalogueBookIds,
+        chatSignal,
+      ),
       chatSignal,
     )
     const continuation = await withChatAbort(
@@ -71,14 +76,15 @@ function resolveChatReply(
   decision: ChatDecision,
   catalogue: ChatCatalogueContext,
   catalogueBookIds: number[] | undefined,
+  signal: AbortSignal,
 ): ChatReply | Promise<ChatReply> {
   switch (decision.action) {
     case ChatAction.Answer:
       return { kind: decision.action, text: decision.text }
     case ChatAction.Search:
-      return searchChatCatalogue(decision, catalogue.authors)
+      return searchChatCatalogue(decision, catalogue.authors, signal)
     case ChatAction.Compare:
-      return compareChatBooks(decision, catalogueBookIds)
+      return compareChatBooks(decision, catalogueBookIds, signal)
     default:
       return { kind: decision.action }
   }
