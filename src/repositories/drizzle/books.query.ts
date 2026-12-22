@@ -1,35 +1,82 @@
-import { and, eq, gte, inArray, like, lte } from 'drizzle-orm'
-import { booksTable as c } from '@/models/sqlite'
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  lt,
+  lte,
+  notInArray,
+  or,
+  type SQL,
+} from 'drizzle-orm'
+import { booksTable } from '@/models/sqlite'
+import { unicodeContains } from '@/utils/string.utils'
+import { bookComparisonFields, bookSortOrders } from '@/constants/catalogue'
 import type { BookQuery } from '@/types'
+import type { BookSort } from '@/types/enums'
 
-export function bookQueryBuilder(q?: BookQuery) {
-  if (!q) return
+const operators = [
+  ['eq', eq],
+  ['gt', gt],
+  ['gte', gte],
+  ['lt', lt],
+  ['lte', lte],
+] as const
 
-  const comparisons = [
-    [c.discount, q.discount, eq],
-    [c.discountPrice, q.discountPrice, eq],
-    [c.publishYear, q.publishYear, eq],
-    [c.rating, q.rating, eq],
-    [c.discount, q.discount_gte, gte],
-    [c.discount, q.discount_lte, lte],
-    [c.discountPrice, q.discountPrice_gte, gte],
-    [c.discountPrice, q.discountPrice_lte, lte],
-    [c.publishYear, q.publishYear_gte, gte],
-    [c.publishYear, q.publishYear_lte, lte],
-    [c.rating, q.rating_gte, gte],
-    [c.rating, q.rating_lte, lte],
-    [c.featured, q.featured, eq],
-    [c.topSellers, q.topSellers, eq],
-    [c.authorId, q.authorId, eq],
-  ] as const
+export function bookQueryBuilder(query?: BookQuery) {
+  if (!query) {
+    return
+  }
 
-  const conditions = [
-    ...comparisons.flatMap(([column, value, compare]) =>
-      value === undefined ? [] : [compare(column, value)],
-    ),
-    Array.isArray(q.genre) && q.genre.length > 0 && inArray(c.genre, q.genre),
-    q.title && like(c.title, `%${q.title}%`),
-  ].filter((condition) => typeof condition === 'object' && condition !== null)
+  const comparisons: SQL[] = []
 
-  return and(...conditions)
+  for (const field of bookComparisonFields) {
+    const filter = query[field]
+
+    for (const [operator, compare] of operators) {
+      const value = filter?.[operator]
+      if (value !== undefined) {
+        comparisons.push(compare(booksTable[field], value))
+      }
+    }
+  }
+
+  const {
+    featured,
+    topSellers,
+    authorId,
+    genre,
+    title,
+    bookIds,
+    excludeBookIds,
+    keywords,
+  } = query
+  const keywordMatches = keywords?.flatMap((keyword) => [
+    unicodeContains(booksTable.title, keyword),
+    unicodeContains(booksTable.description, keyword),
+    unicodeContains(booksTable.genre, keyword),
+  ])
+
+  return and(
+    ...comparisons,
+    featured === undefined ? undefined : eq(booksTable.featured, featured),
+    topSellers === undefined
+      ? undefined
+      : eq(booksTable.topSellers, topSellers),
+    authorId === undefined ? undefined : eq(booksTable.authorId, authorId),
+    genre?.length ? inArray(booksTable.genre, genre) : undefined,
+    title ? unicodeContains(booksTable.title, title) : undefined,
+    bookIds ? inArray(booksTable.id, bookIds) : undefined,
+    excludeBookIds ? notInArray(booksTable.id, excludeBookIds) : undefined,
+    keywordMatches ? or(...keywordMatches) : undefined,
+  )
+}
+
+export function bookSortBuilder(sort: BookSort) {
+  return bookSortOrders[sort].map(([column, direction]) =>
+    direction === 1 ? asc(booksTable[column]) : desc(booksTable[column]),
+  )
 }

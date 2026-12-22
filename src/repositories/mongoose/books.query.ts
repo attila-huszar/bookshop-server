@@ -1,53 +1,80 @@
+import { unicodeCaseInsensitivePattern } from '@/utils/string.utils'
+import { bookComparisonFields, bookSortOrders } from '@/constants/catalogue'
 import type { BookQuery } from '@/types'
+import type { BookSort } from '@/types/enums'
 
 export function bookQueryBuilder(
-  q?: BookQuery,
+  query?: BookQuery,
 ): Record<string, unknown> | undefined {
-  if (!q) return
+  if (!query) {
+    return
+  }
 
   const filter: Record<string, unknown> = {}
 
-  const addFilter = (key: string, value: unknown) => {
-    if (value !== undefined && value !== null) {
-      filter[key] = value
+  for (const field of bookComparisonFields) {
+    let comparisons: Record<string, number> | undefined
+
+    for (const [operator, value] of Object.entries(query[field] ?? {})) {
+      if (value !== undefined) {
+        comparisons ??= {}
+        comparisons[`$${operator}`] = value
+      }
+    }
+
+    if (comparisons) {
+      filter[field] = comparisons
     }
   }
 
-  const addRangeFilter = (
-    key: string,
-    gteValue?: number,
-    lteValue?: number,
-  ) => {
-    const rangeFilter: Record<string, number> = {}
-    if (gteValue !== undefined) rangeFilter.$gte = gteValue
-    if (lteValue !== undefined) rangeFilter.$lte = lteValue
-    if (Object.keys(rangeFilter).length > 0) {
-      filter[key] = rangeFilter
+  const {
+    featured,
+    topSellers,
+    genre,
+    title,
+    bookIds,
+    excludeBookIds,
+    keywords,
+  } = query
+
+  if (Array.isArray(genre) && genre.length > 0) {
+    filter.genre = { $in: genre }
+  }
+
+  if (typeof featured === 'boolean') {
+    filter.featured = featured
+  }
+
+  if (typeof topSellers === 'boolean') {
+    filter.topSellers = topSellers
+  }
+
+  if (title) {
+    filter.title = containsText(title)
+  }
+
+  if (bookIds || excludeBookIds) {
+    filter.id = {
+      ...(bookIds && { $in: bookIds }),
+      ...(excludeBookIds && { $nin: excludeBookIds }),
     }
   }
 
-  if (Array.isArray(q.genre) && q.genre.length > 0) {
-    addFilter('genre', { $in: q.genre })
-  }
+  if (keywords?.length) {
+    filter.$or = keywords.flatMap((keyword) => {
+      const match = containsText(keyword)
 
-  addFilter('discount', q.discount)
-  addFilter('discountPrice', q.discountPrice)
-  addFilter('publishYear', q.publishYear)
-  addFilter('rating', q.rating)
-  addFilter('featured', q.featured)
-  addFilter('topSellers', q.topSellers)
-
-  if (q.title) {
-    addFilter('title', {
-      $regex: q.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
-      $options: 'i',
+      return [{ title: match }, { description: match }, { genre: match }]
     })
   }
 
-  addRangeFilter('discount', q.discount_gte, q.discount_lte)
-  addRangeFilter('discountPrice', q.discountPrice_gte, q.discountPrice_lte)
-  addRangeFilter('publishYear', q.publishYear_gte, q.publishYear_lte)
-  addRangeFilter('rating', q.rating_gte, q.rating_lte)
-
   return filter
+}
+
+function containsText(value: string) {
+  return { $regex: unicodeCaseInsensitivePattern(value), $options: 'i' }
+}
+
+export function bookSortBuilder(sort: BookSort) {
+  return Object.fromEntries(bookSortOrders[sort])
 }

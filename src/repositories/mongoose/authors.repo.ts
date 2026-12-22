@@ -1,4 +1,5 @@
 import { AuthorModel } from '@/models/mongo'
+import { unicodeCaseInsensitivePattern } from '@/utils/string.utils'
 import { NotFound } from '@/errors'
 import type {
   Author,
@@ -6,6 +7,12 @@ import type {
   AuthorReference,
   AuthorUpdate,
 } from '@/types'
+
+export function getAuthorReferences(): Promise<AuthorReference[]> {
+  return AuthorModel.find({}, { _id: false, id: true, name: true })
+    .lean<AuthorReference[]>()
+    .exec()
+}
 
 export async function getAllAuthors(): Promise<Author[]> {
   const authors = await AuthorModel.find().lean().exec()
@@ -39,7 +46,7 @@ export async function getAuthorsBySearch(
   const authors = await AuthorModel.find(
     {
       name: {
-        $regex: searchString.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+        $regex: unicodeCaseInsensitivePattern(searchString),
         $options: 'i',
       },
     },

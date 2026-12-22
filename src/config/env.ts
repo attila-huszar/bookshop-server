@@ -21,6 +21,8 @@ export const env = {
 
   clientBaseUrl: Bun.env.CLIENT_BASE_URL,
   googleClientId: Bun.env.GOOGLE_CLIENT_ID,
+  geminiApiKey: Bun.env.GEMINI_API_KEY,
+  geminiModel: Bun.env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite',
   port: Bun.env.PORT ?? '5000',
 
   cookieSecret: Bun.env.COOKIE_SECRET,

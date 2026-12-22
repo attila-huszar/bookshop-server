@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { mkdtemp, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 
 const root = Bun.fileURLToPath(new URL('../../', import.meta.url))
@@ -62,7 +61,13 @@ async function exercise(source: string, exitCode: number, markers: string[]) {
 
 describe('process lifecycle', () => {
   it('exits Bun watch mode after completing shutdown cleanup', async () => {
-    const directory = await mkdtemp(join(tmpdir(), 'bookshop-watch-'))
+    // Bun --watch only watches files inside the project directory, so the
+    // entrypoint must live under the gitignored tmp/ folder to avoid warnings.
+    const watchRoot = join(root, 'tmp')
+
+    await mkdir(watchRoot, { recursive: true })
+
+    const directory = await mkdtemp(join(watchRoot, 'bookshop-watch-'))
     const entrypoint = join(directory, 'watch.ts')
 
     try {
