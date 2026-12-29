@@ -1,6 +1,7 @@
-import { eq, inArray, like } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 import { sqlite } from '@/database/sqlite'
 import { authorsTable } from '@/models/sqlite'
+import { unicodeContains } from '@/utils/string.utils'
 import { NotFound } from '@/errors'
 import type {
   Author,
@@ -41,9 +42,13 @@ export async function getAuthorsBySearch(
       name,
     })
     .from(authorsTable)
-    .where(like(name, `%${searchString}%`))
+    .where(unicodeContains(name, searchString))
 
   return authorRecords
+}
+
+export async function getAuthorReferences(): Promise<AuthorReference[]> {
+  return await sqlite.select({ id, name }).from(authorsTable)
 }
 
 export async function getAllAuthors(): Promise<Author[]> {

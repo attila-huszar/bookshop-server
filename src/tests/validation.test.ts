@@ -9,8 +9,17 @@ import {
   passwordSchema,
   registerSchema,
 } from '@/validation/authSchemas'
-import { bookQuerySchema } from '@/validation/bookQuerySchema'
+import {
+  bookQuerySchema,
+  bookRepositoryQuerySchema,
+} from '@/validation/bookQuerySchema'
 import { bookInsertSchema, bookUpdateSchema } from '@/validation/bookSchemas'
+import {
+  type ChatDecision,
+  chatDecisionSchema,
+  type ChatMessage,
+  chatRequestSchema,
+} from '@/validation/chatSchemas'
 import { idSchema, nameSchema } from '@/validation/commonSchemas'
 import {
   cmsOrderUpdateSchema,
@@ -22,6 +31,8 @@ import {
   cmsUserUpdateSchema,
   profileUpdateSchema,
 } from '@/validation/userSchemas'
+import { unicodeCaseInsensitivePattern } from '@/utils/string.utils'
+import { BookSort, ChatAction } from '@/types/enums'
 
 const item = {
   id: 1,
@@ -369,43 +380,164 @@ describe('request validation', () => {
 
   it('parses numeric and boolean queries while preserving zero and false', () => {
     const query = bookQuerySchema.parse({
-      discount: '0',
+      discount: 'eq:0',
+      discountPrice: ['gte:0', 'lt:15'],
       featured: 'false',
       topSellers: 'false',
       page: '2',
-      rating_lte: '4.5',
+      rating: ['gt:4', 'lte:4.5'],
     })
 
     expect(query).toEqual({
-      discount: 0,
+      discount: { eq: 0 },
+      discountPrice: { gte: 0, lt: 15 },
       featured: false,
       topSellers: false,
       page: 2,
-      rating_lte: 4.5,
+      rating: { gt: 4, lte: 4.5 },
     })
     expect(mongoBookQuery(query)).toEqual({
-      discount: 0,
+      discount: { $eq: 0 },
+      discountPrice: { $gte: 0, $lt: 15 },
       featured: false,
       topSellers: false,
-      rating: { $lte: 4.5 },
+      rating: { $gt: 4, $lte: 4.5 },
     })
     const sql = new SQLiteSyncDialect().sqlToQuery(sqliteBookQuery(query)!)
 
-    expect(sql.params).toEqual([0, 4.5, 0, 0])
+    expect(sql.params).toEqual([0, 0, 15, 4, 4.5, 0, 0])
     expect(sql.sql).toContain('"books"."discount" = ?')
+    expect(sql.sql).toContain('"books"."discount_price" < ?')
+    expect(sql.sql).toContain('"books"."rating" > ?')
     expect(sqliteBookQuery({})).toBeUndefined()
+  })
+
+  it('uses the same catalogue filters for HTTP and chat searches', () => {
+    const query = bookQuerySchema.parse({
+      discount: 'gte:20',
+      discountPrice: 'lt:15',
+      publishYear: ['gte:2020', 'lte:2024'],
+      rating: 'gt:4.5',
+      genre: ['Fiction', 'Mystery'],
+      title: 'A Book',
+      featured: 'true',
+      topSellers: 'true',
+      recommended: 'true',
+    })
+
+    expect(
+      chatDecisionSchema.parse({
+        ...query,
+        action: 'search',
+        author: 'A Writer',
+      }),
+    ).toEqual({ ...query, action: ChatAction.Search, author: 'A Writer' })
+    expect(
+      chatDecisionSchema.safeParse({ ...query, action: 'search', limit: 50 })
+        .success,
+    ).toBe(false)
+    expect(
+      chatDecisionSchema.safeParse({
+        ...query,
+        action: 'search',
+        discountPrice: { gt: 15, lte: 15 },
+      }).success,
+    ).toBe(false)
+  })
+
+  it('accepts chat rankings with or without an explicit budget', () => {
+    const preference = {
+      action: ChatAction.Search,
+      genre: ['Science fiction'],
+      sort: BookSort.PriceAsc,
+    } satisfies ChatDecision
+    const budget = { ...preference, discountPrice: { lt: 15 } }
+
+    expect(chatDecisionSchema.parse(preference)).toEqual(preference)
+    expect(chatDecisionSchema.parse(budget)).toEqual(budget)
+    for (const sort of [
+      BookSort.PriceAsc,
+      BookSort.PriceDesc,
+      BookSort.RatingAsc,
+      BookSort.RatingDesc,
+    ]) {
+      const ranked = { ...budget, sort }
+      const { action, ...repositoryQuery } = ranked
+      expect(chatDecisionSchema.parse(ranked)).toEqual(ranked)
+      expect(bookRepositoryQuerySchema.parse(repositoryQuery)).toEqual(
+        repositoryQuery,
+      )
+    }
+    expect(
+      chatDecisionSchema.safeParse({ ...preference, sort: 'author_asc' })
+        .success,
+    ).toBe(false)
+    expect(bookQuerySchema.safeParse({ sort: BookSort.PriceAsc }).success).toBe(
+      false,
+    )
+  })
+
+  it('accepts user and assistant history ending with a user message', () => {
+    const messages: ChatMessage[] = [
+      { role: 'user', text: 'Show me novels by Dostoevsky' },
+      { role: 'assistant', text: '1. Crime and Punishment' },
+      { role: 'user', text: 'What is the first one about?' },
+    ]
+
+    expect(chatRequestSchema.parse({ messages })).toEqual({ messages })
+    expect(
+      chatRequestSchema.safeParse({ messages: messages.slice(0, -1) }).success,
+    ).toBe(false)
+    expect(
+      chatRequestSchema.safeParse({
+        messages: [{ role: 'system', text: 'Hi' }],
+      }).success,
+    ).toBe(false)
+  })
+
+  it('accepts conversational replies with text and rejects catalogue filters in them', () => {
+    const reply = {
+      action: 'answer',
+      text: 'It is a psychological novel.',
+    } as const
+
+    expect(chatDecisionSchema.parse(reply)).toEqual({
+      ...reply,
+      action: ChatAction.Answer,
+    })
+    expect(chatDecisionSchema.safeParse({ action: 'answer' }).success).toBe(
+      false,
+    )
+    expect(
+      chatDecisionSchema.safeParse({ ...reply, title: 'A Book' }).success,
+    ).toBe(false)
+  })
+
+  it('expands Unicode case variants without ignoring accents', () => {
+    for (const value of ['ÁRVÍZ ŐŰ', 'árvíz őű']) {
+      const pattern = new RegExp(unicodeCaseInsensitivePattern(value), 'i')
+
+      expect(pattern.test('ÁRVÍZ ŐŰ')).toBe(true)
+      expect(pattern.test('árvíz őű')).toBe(true)
+      expect(pattern.test('Arviz OOu')).toBe(false)
+    }
+
+    expect(unicodeCaseInsensitivePattern('[Á].*')).toBe('\\[(?:Á|á)\\]\\.\\*')
   })
 
   it('rejects invalid and inverted query filters', () => {
     for (const query of [
       { featured: 'anything' },
       { discount: '' },
-      { discount: '-1' },
-      { discount: '101' },
+      { discount: 'eq:-1' },
+      { discount: 'eq:101' },
+      { discountPrice: 'between:15' },
       { page: '0' },
       { limit: '100000' },
-      { rating_gte: '5', rating_lte: '1' },
-      { publishYear: '2020.5' },
+      { rating: ['gte:5', 'lte:1'] },
+      { rating: ['gt:4.5', 'lte:4.5'] },
+      { rating: ['gt:4', 'gte:4.5'] },
+      { publishYear: 'eq:2020.5' },
     ]) {
       expect(bookQuerySchema.safeParse(query).success).toBe(false)
     }
@@ -413,5 +545,12 @@ describe('request validation', () => {
     expect(
       mongoBookQuery(bookQuerySchema.parse({ title: '[book].*' })),
     ).toEqual({ title: { $regex: '\\[book\\]\\.\\*', $options: 'i' } })
+    const literalTitle = sqliteBookQuery(
+      bookQuerySchema.parse({ title: '100%_real' }),
+    )!
+    expect(new SQLiteSyncDialect().sqlToQuery(literalTitle).params).toEqual([
+      '%100\\%\\_real%',
+      '\\',
+    ])
   })
 })

@@ -10,6 +10,7 @@ import {
 } from 'drizzle-orm'
 import { sqlite } from '@/database/sqlite'
 import { authorsTable, booksTable } from '@/models/sqlite'
+import { unicodeContains } from '@/utils/string.utils'
 import { catalogueFilterDefaults } from '@/constants/catalogue'
 import { PAGINATION } from '@/constants/pagination'
 import type {
@@ -19,7 +20,7 @@ import type {
   BookUpdate,
   BookWithAuthor,
 } from '@/types'
-import { bookQueryBuilder } from './books.query'
+import { bookQueryBuilder, bookSortBuilder } from './books.query'
 
 const {
   id,
@@ -60,7 +61,7 @@ export async function getBooks(query?: BookQuery): Promise<{
     throw new Error('Failed to get book count')
   }
 
-  const booksRecords = await sqlite
+  const booksQuery = sqlite
     .select({
       id,
       title,
@@ -81,8 +82,12 @@ export async function getBooks(query?: BookQuery): Promise<{
     .from(booksTable)
     .leftJoin(authorsTable, eq(authorId, authorsTable.id))
     .where(conditions)
-    .limit(limit)
-    .offset(offset)
+
+  if (query?.sort) {
+    booksQuery.orderBy(...bookSortBuilder(query.sort))
+  }
+
+  const booksRecords = await booksQuery.limit(limit).offset(offset)
 
   return { booksRecords, booksCount: total.count }
 }
@@ -114,6 +119,10 @@ export async function getBookById(
     .limit(1)
 
   return book ?? null
+}
+
+export async function getBookReferences() {
+  return await sqlite.select({ id, title }).from(booksTable)
 }
 
 export async function getAllBooks(): Promise<Book[]> {
@@ -153,6 +162,12 @@ export async function hardDeleteBooks(
   return bookIds
 }
 
+export async function getBookGenres(): Promise<string[]> {
+  const rows = await sqlite.selectDistinct({ genre }).from(booksTable)
+
+  return rows.map((row) => row.genre).filter((value) => value !== null)
+}
+
 export async function getBookSearchOptions(): Promise<{
   genre: string[]
   price: [number, number]
@@ -167,11 +182,7 @@ export async function getBookSearchOptions(): Promise<{
     })
     .from(booksTable)
 
-  const genresResult = await sqlite.selectDistinct({ genre }).from(booksTable)
-
-  const genres = genresResult
-    .map((row) => row.genre)
-    .filter((genre) => genre !== null)
+  const genres = await getBookGenres()
 
   const minMaxField = minMaxFields[0]
 
@@ -194,7 +205,7 @@ export async function getBookSearchOptions(): Promise<{
 
 export async function sampleBooks(
   limit: number,
-  query?: Pick<Book, 'featured'>,
+  query?: BookQuery,
 ): Promise<BookWithAuthor[]> {
   return await sqlite
     .select({ ...getTableColumns(booksTable), author: authorsTable.name })
@@ -215,9 +226,8 @@ export async function searchBooks(
   search: string,
   limit: number,
 ): Promise<BookWithAuthor[]> {
-  const pattern = `%${search.replace(/[\\%_]/g, '\\$&')}%`
-  const titleMatches = sql`${title} LIKE ${pattern} ESCAPE ${'\\'}`
-  const authorMatches = sql`${authorsTable.name} LIKE ${pattern} ESCAPE ${'\\'}`
+  const titleMatches = unicodeContains(title, search)
+  const authorMatches = unicodeContains(authorsTable.name, search)
 
   return sqlite
     .select({ ...getTableColumns(booksTable), author: authorsTable.name })

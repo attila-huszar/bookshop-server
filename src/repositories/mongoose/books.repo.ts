@@ -3,6 +3,7 @@ import type {
   BookDocPopulatedWithAuthorId,
   BookDocPopulatedWithAuthorName,
 } from '@/models/mongo/BookModel'
+import { unicodeCaseInsensitivePattern } from '@/utils/string.utils'
 import { catalogueFilterDefaults } from '@/constants/catalogue'
 import { PAGINATION } from '@/constants/pagination'
 import type {
@@ -12,7 +13,7 @@ import type {
   BookUpdate,
   BookWithAuthor,
 } from '@/types'
-import { bookQueryBuilder } from './books.query'
+import { bookQueryBuilder, bookSortBuilder } from './books.query'
 
 type AggregateResult = {
   _id: null
@@ -20,6 +21,20 @@ type AggregateResult = {
   maxPrice: number
   minYear: number
   maxYear: number
+}
+
+async function getBookFilter(query?: BookQuery) {
+  const filter = bookQueryBuilder(query) ?? {}
+  if (query?.authorId === undefined) {
+    return filter
+  }
+
+  const author = await AuthorModel.findOne({ id: query.authorId })
+    .select({ _id: true })
+    .lean()
+    .exec()
+
+  return author ? { ...filter, authorId: author._id } : null
 }
 
 export async function getBooks(query?: BookQuery): Promise<{
@@ -33,23 +48,18 @@ export async function getBooks(query?: BookQuery): Promise<{
   )
   const offset = (page - 1) * limit
 
-  let filter = bookQueryBuilder(query)
-
-  if (query?.authorId) {
-    const author = await AuthorModel.findOne({ id: query.authorId })
-      .select({ _id: true })
-      .lean()
-      .exec()
-
-    if (!author) {
-      return { booksRecords: [], booksCount: 0 }
-    }
-
-    filter = { ...filter, authorId: author._id }
+  const filter = await getBookFilter(query)
+  if (!filter) {
+    return { booksRecords: [], booksCount: 0 }
   }
 
-  const booksCount = await BookModel.countDocuments(filter ?? {})
-  const booksRecords = await BookModel.find(filter ?? {})
+  const booksCount = await BookModel.countDocuments(filter)
+  const booksQuery = BookModel.find(filter)
+  if (query?.sort) {
+    booksQuery.sort(bookSortBuilder(query.sort))
+  }
+
+  const booksRecords = await booksQuery
     .populate('authorId', 'name')
     .skip(offset)
     .limit(limit)
@@ -82,6 +92,12 @@ export async function getBookById(
     ...book,
     author,
   }
+}
+
+export async function getBookReferences() {
+  return BookModel.find({}, { _id: false, id: true, title: true })
+    .lean<Pick<Book, 'id' | 'title'>[]>()
+    .exec()
 }
 
 export async function getAllBooks(): Promise<Book[]> {
@@ -187,6 +203,12 @@ export async function hardDeleteBooks(
   return bookIds
 }
 
+export async function getBookGenres(): Promise<string[]> {
+  const genres = await BookModel.distinct('genre')
+
+  return genres.filter((genre): genre is string => genre != null)
+}
+
 export async function getBookSearchOptions(): Promise<{
   genre: string[]
   price: [number, number]
@@ -203,7 +225,7 @@ export async function getBookSearchOptions(): Promise<{
       },
     },
   ])
-  const genres = await BookModel.distinct('genre')
+  const genres = await getBookGenres()
   const minMax = prices[0]
 
   return {
@@ -215,17 +237,21 @@ export async function getBookSearchOptions(): Promise<{
       minMax?.minYear ?? catalogueFilterDefaults.minYear,
       minMax?.maxYear ?? new Date().getFullYear(),
     ],
-    genre: genres.filter((g): g is string => g != null),
+    genre: genres,
   }
 }
 
 export async function sampleBooks(
   limit: number,
-  query?: Pick<Book, 'featured'>,
+  query?: BookQuery,
 ): Promise<BookWithAuthor[]> {
-  const filter = bookQueryBuilder(query)
+  const filter = await getBookFilter(query)
+  if (!filter) {
+    return []
+  }
+
   const records = await BookModel.aggregate<BookDocPopulatedWithAuthorName>([
-    ...(filter ? [{ $match: filter }] : []),
+    ...(Object.keys(filter).length ? [{ $match: filter }] : []),
     { $sample: { size: limit } },
   ])
 
@@ -247,7 +273,7 @@ export async function searchBooks(
   search: string,
   limit: number,
 ): Promise<BookWithAuthor[]> {
-  const pattern = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const pattern = unicodeCaseInsensitivePattern(search)
   const match = { $regex: pattern, $options: 'i' }
 
   return BookModel.aggregate<BookWithAuthor>([

@@ -1,7 +1,7 @@
 import type { z } from 'zod'
 import type {
   bookInsertSchema,
-  bookQuerySchema,
+  bookRepositoryQuerySchema,
   bookSelectSchema,
   bookUpdateSchema,
 } from '@/validation'
@@ -14,4 +14,4 @@ export type BookWithAuthor = Omit<Book, 'authorId'> & {
   author: string | null
 }
 
-export type BookQuery = z.infer<typeof bookQuerySchema>
+export type BookQuery = z.infer<typeof bookRepositoryQuerySchema>

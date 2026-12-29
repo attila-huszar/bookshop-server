@@ -18,11 +18,20 @@ export async function connect(): Promise<void> {
   }
 
   sqliteClient = new Database(env.dbSqliteFile)
+  registerSqliteFunctions(sqliteClient)
   sqliteClient.run(
     `PRAGMA journal_mode = WAL; PRAGMA busy_timeout = ${databasePolicy.sqliteBusyTimeoutMs}; PRAGMA foreign_keys = ON`,
   )
 
   sqlite = drizzle({ client: sqliteClient, casing: 'snake_case' })
+}
+
+export function registerSqliteFunctions(client: Database): void {
+  client.function(
+    'unicode_lower',
+    { deterministic: true },
+    (value: string | null) => value?.toLowerCase() ?? null,
+  )
 }
 
 export async function assertSchema(): Promise<void> {

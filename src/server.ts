@@ -20,14 +20,6 @@ if (import.meta.main) {
       const { getStripe } = await import('./libs/stripe')
       getStripe()
 
-      const ngrok = config.ngrokAuthToken
-        ? await import('./utils/ngrok')
-        : undefined
-
-      if (ngrok) {
-        context.defer('ngrok tunnel', ngrok.closeNgrokTunnel)
-      }
-
       const { createApp } = await import('./app')
       context.signal.throwIfAborted()
 
@@ -38,7 +30,6 @@ if (import.meta.main) {
       const server = Bun.serve({
         fetch: app.fetch,
         port: Number(config.port),
-        hostname: '0.0.0.0',
       })
 
       context.defer('HTTP requests', () => server.stop())
@@ -52,7 +43,12 @@ if (import.meta.main) {
         port: server.port,
       })
 
-      if (ngrok) {
+      if (config.ngrokAuthToken) {
+        context.signal.throwIfAborted()
+        const ngrok = await import('./utils/ngrok')
+        context.defer('ngrok tunnel', ngrok.closeNgrokTunnel)
+        context.signal.throwIfAborted()
+
         void ngrok.ngrokForward().catch((error: unknown) => {
           log.error('Failed to establish ngrok tunnel', { error })
         })
