@@ -23,13 +23,16 @@ import {
   authMiddleware,
   createCsrfMiddleware,
   googleSignInMiddleware,
+  noStoreMiddleware,
   optionalAuthMiddleware,
   payloadLimiter,
   paymentAccessMiddleware,
+  publicCacheMiddleware,
   rateLimiter,
   requestTimeout,
 } from '@/middleware'
 import { formatUptime } from '@/utils/date.utils'
+import { httpPolicy } from '@/constants/http'
 import { API } from '@/constants/paths'
 import { errorHandler } from '@/errors/errorHandler'
 import { HttpErrorCode } from '@/types/enums'
@@ -68,8 +71,13 @@ export function createApp(isReady: () => boolean = isDatabaseReady) {
     corsMiddleware,
     payloadLimiter,
     requestTimeout,
+    noStoreMiddleware,
   )
-  app.use(API.favicon, serveStatic({ path: './static/favicon.ico' }))
+  app.use(
+    API.favicon,
+    publicCacheMiddleware(httpPolicy.staticCacheSeconds),
+    serveStatic({ path: './static/favicon.ico' }),
+  )
 
   if (Bun.env.NODE_ENV === 'production') {
     app.use('*', createCsrfMiddleware())

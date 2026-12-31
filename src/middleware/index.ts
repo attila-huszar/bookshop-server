@@ -1,5 +1,9 @@
 export { authMiddleware } from './auth.middleware'
 export { authAdminMiddleware } from './authAdmin.middleware'
+export {
+  noStoreMiddleware,
+  publicCacheMiddleware,
+} from './cacheControl.middleware'
 export { createCsrfMiddleware } from './csrf.middleware'
 export { googleSignInMiddleware } from './googleSignIn.middleware'
 export { optionalAuthMiddleware } from './optionalAuth.middleware'

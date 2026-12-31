@@ -1,18 +1,21 @@
-import { s3, write } from 'bun'
+import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { env } from '@/config/env'
 import { Folder } from '@/types/enums'
 import { prepareImage } from './image.utils'
+
+const immutableCacheControl = 'public, max-age=31536000, immutable'
 
 export function imageStoragePrefix(folder: Folder): string {
   return `${folder}/${env.databaseNamespace}/`
 }
 
 export function storedImageUrl(key: string): string {
-  const url = new URL(s3.file(key).presign())
-  url.search = ''
-  url.hash = ''
+  const encodedKey = key
+    .split('/')
+    .map((segment) => encodeURIComponent(segment))
+    .join('/')
 
-  return url.href
+  return `https://s3.${env.awsRegion}.amazonaws.com/${env.awsBucket}/${encodedKey}`
 }
 
 export const uploadFile = async (
@@ -23,9 +26,23 @@ export const uploadFile = async (
 
   try {
     const key = `${imageStoragePrefix(folder)}${crypto.randomUUID()}.webp`
-    const metadata = s3.file(key)
+    const client = new S3Client({
+      region: env.awsRegion!,
+      credentials: {
+        accessKeyId: env.awsAccessKeyId!,
+        secretAccessKey: env.awsSecretAccessKey!,
+      },
+    })
 
-    await write(metadata, image)
+    await client.send(
+      new PutObjectCommand({
+        Bucket: env.awsBucket!,
+        Key: key,
+        Body: new Uint8Array(await image.arrayBuffer()),
+        ContentType: 'image/webp',
+        CacheControl: immutableCacheControl,
+      }),
+    )
 
     return storedImageUrl(key)
   } catch (error) {

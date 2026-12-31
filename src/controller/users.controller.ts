@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import { env } from '@/config/env'
+import { publicCacheMiddleware } from '@/middleware/cacheControl.middleware'
 import {
   loginWithGoogle,
   requireGoogleAuth,
@@ -200,13 +201,14 @@ users.post(API.users.avatar, async (c) => {
   return c.json(user)
 })
 
-users.get(API.users.country, (c) => {
+users.get(API.users.country, publicCacheMiddleware(300), (c) => {
+  c.header('Vary', 'cf-ipcountry')
   const country = c.req.header('cf-ipcountry')?.toLowerCase()
 
   return c.json({ country })
 })
 
-users.get(API.users.countryCodes, async (c) => {
+users.get(API.users.countryCodes, publicCacheMiddleware(86400), async (c) => {
   const file = Bun.file(COUNTRY_CODES_FILE)
   const content: unknown = await file.json()
 

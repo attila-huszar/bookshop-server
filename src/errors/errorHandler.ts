@@ -35,6 +35,8 @@ type ErrorResponse = {
 export function errorHandler(c: Context, error: unknown) {
   const { body, status } = getRequestFailure(c, error)
 
+  c.header('Cache-Control', 'no-store')
+
   return c.json(body, status)
 }
 
