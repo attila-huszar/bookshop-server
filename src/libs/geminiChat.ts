@@ -231,7 +231,7 @@ export async function openInteraction(
   signal.throwIfAborted()
 
   try {
-    return await start(messages, previousInteractionId)
+    return await withChatAbort(start(messages, previousInteractionId), signal)
   } catch (error) {
     if (!previousInteractionId || getGeminiStatus(error) !== 404) {
       throw error
@@ -240,7 +240,7 @@ export async function openInteraction(
 
   signal.throwIfAborted()
 
-  return start(messages)
+  return withChatAbort(start(messages), signal)
 }
 
 function getGeminiStatus(error: unknown) {

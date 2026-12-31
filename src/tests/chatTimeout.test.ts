@@ -5,7 +5,7 @@ import { httpPolicy } from '@/constants/http'
 import { API } from '@/constants/paths'
 
 describe('chat request timeout', () => {
-  it('uses 15 seconds for chat POST and the default timeout elsewhere', async () => {
+  it('uses 35 seconds for chat POST and the default timeout elsewhere', async () => {
     const originalApiKey = env.geminiApiKey
     const timeoutSpy = spyOn(globalThis, 'setTimeout')
     const delays = () => timeoutSpy.mock.calls.map((call) => call[1])
@@ -15,7 +15,7 @@ describe('chat request timeout', () => {
       const app = createApp(() => true)
       const chatPath = `${API.api}${API.chat}`
 
-      expect(httpPolicy.chatRequestTimeoutMs).toBe(15_000)
+      expect(httpPolicy.chatRequestTimeoutMs).toBe(35_000)
 
       await app.request(chatPath, { method: 'POST' })
       expect(delays()).toContain(httpPolicy.chatRequestTimeoutMs)
