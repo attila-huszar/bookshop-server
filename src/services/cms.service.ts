@@ -16,13 +16,15 @@ import {
   uuidSchema,
   validate,
 } from '@/validation'
-import { uploadFile } from '@/utils/file.utils'
+import { fetchStoredImage, uploadFile } from '@/utils/file.utils'
+import { coverPaletteFromBytes } from '@/utils/image.utils'
 import { calculatePriceCents } from '@/utils/pricing.utils'
 import {
   adminUserResponse,
   authorResponse,
   cmsBookResponse,
 } from '@/utils/response.utils'
+import { log } from '@/libs/logger'
 import { BadRequest, Internal, NotFound } from '@/errors'
 import type {
   AuthorInsert,
@@ -71,12 +73,29 @@ export async function getAllUsers(): Promise<
 }
 
 // --- CREATE --- //
+/** Edge color palette from the stored image; null when it cannot be read. */
+async function resolveCoverPalette(imgUrl: string): Promise<string | null> {
+  try {
+    const bytes = await fetchStoredImage(imgUrl)
+    const palette = await coverPaletteFromBytes(bytes)
+    return JSON.stringify(palette)
+  } catch (error) {
+    log.error('Could not compute book cover palette', {
+      error: error instanceof Error ? error : String(error),
+      imgUrl,
+    })
+    return null
+  }
+}
+
 export async function addBook(
   book: BookInsert,
 ): Promise<ReturnType<typeof cmsBookResponse>> {
   const validatedBook = validate(bookInsertSchema, book)
+  const coverPalette = await resolveCoverPalette(validatedBook.imgUrl)
   const newBook = await booksDB.insertBook({
     ...validatedBook,
+    coverPalette,
     discountPrice:
       calculatePriceCents(validatedBook.price, validatedBook.discount) / 100,
   })
@@ -144,6 +163,10 @@ export async function updateBook(
     }
 
     validatedBook.discountPrice = calculatePriceCents(price, discount) / 100
+  }
+
+  if (validatedBook.imgUrl !== undefined) {
+    validatedBook.coverPalette = await resolveCoverPalette(validatedBook.imgUrl)
   }
 
   const updatedBook = await booksDB.updateBook(validatedId, validatedBook)

@@ -10,6 +10,7 @@ export const booksTable = sqliteTable('books', {
     .notNull(),
   genre: text().notNull(),
   imgUrl: text('img_url').notNull(),
+  coverPalette: text('cover_palette'),
   description: text().notNull(),
   publishYear: int('publish_year').notNull(),
   rating: real().notNull(),

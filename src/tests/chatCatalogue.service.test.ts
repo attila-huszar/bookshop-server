@@ -15,6 +15,7 @@ function book(id: number, price: number): BookWithAuthor {
     author: 'Author',
     genre: 'Fiction',
     imgUrl: 'book.jpg',
+    coverPalette: null,
     description: 'A book',
     publishYear: 2020,
     rating: 4,

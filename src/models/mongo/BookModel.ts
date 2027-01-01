@@ -32,6 +32,7 @@ const bookSchema = new mongoose.Schema<BookWithAuthorRef>(
     },
     genre: { type: String, required: true },
     imgUrl: { type: String, required: true },
+    coverPalette: { type: String, default: null },
     description: { type: String, required: true },
     publishYear: { type: Number, required: true },
     rating: { type: Number, required: true },

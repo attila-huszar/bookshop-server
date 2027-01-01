@@ -8,10 +8,11 @@
     "description": "The story of Pip, an orphan who rises from humble beginnings to gentleman status, and his love for the cold-hearted Estella.",
     "publishYear": 1861,
     "rating": 4.6,
-    "price": 23.0,
-    "discount": 0.0,
-    "discountPrice": 23.0,
-    "topSellers": true
+    "price": 23,
+    "discount": 0,
+    "discountPrice": 23,
+    "topSellers": true,
+    "coverPalette": "[\"#fbf3dc\",\"#f5efd6\",\"#f7f0da\",\"#f6edd3\"]"
   },
   {
     "id": 2,
@@ -22,9 +23,10 @@
     "description": "The story of Scout Finch's childhood in Alabama, her father Atticus Finch, and the trial of a black man accused of raping a white woman.",
     "publishYear": 1960,
     "rating": 4.8,
-    "price": 25.0,
-    "discount": 0.0,
-    "discountPrice": 25.0
+    "price": 25,
+    "discount": 0,
+    "discountPrice": 25,
+    "coverPalette": "[\"#202626\",\"#61402d\",\"#672b29\",\"#222322\"]"
   },
   {
     "id": 3,
@@ -35,9 +37,10 @@
     "description": "The story of the mysterious Jay Gatsby and his obsession with the wealthy Daisy Buchanan, set during the Roaring Twenties.",
     "publishYear": 1925,
     "rating": 4.7,
-    "price": 27.0,
-    "discount": 0.0,
-    "discountPrice": 27.0
+    "price": 27,
+    "discount": 0,
+    "discountPrice": 27,
+    "coverPalette": "[\"#3b6879\",\"#205060\",\"#444644\",\"#255462\"]"
   },
   {
     "id": 4,
@@ -48,11 +51,12 @@
     "description": "The story of the outspoken Elizabeth Bennet and her love-hate relationship with the wealthy Mr. Darcy.",
     "publishYear": 1813,
     "rating": 4.5,
-    "price": 20.0,
-    "discount": 0.0,
-    "discountPrice": 20.0,
+    "price": 20,
+    "discount": 0,
+    "discountPrice": 20,
     "topSellers": true,
-    "featured": true
+    "featured": true,
+    "coverPalette": "[\"#679db0\",\"#7b95a4\",\"#689dac\",\"#7ea3b4\"]"
   },
   {
     "id": 5,
@@ -63,9 +67,10 @@
     "description": "A dystopian novel set in a totalitarian society where 'Big Brother' watches everyone.",
     "publishYear": 1949,
     "rating": 4.6,
-    "price": 21.0,
-    "discount": 0.0,
-    "discountPrice": 21.0
+    "price": 21,
+    "discount": 0,
+    "discountPrice": 21,
+    "coverPalette": "[\"#506b36\",\"#4b632f\",\"#2d4b1a\",\"#506736\"]"
   },
   {
     "id": 6,
@@ -76,10 +81,11 @@
     "description": "The voyage of the whaling ship Pequod, commanded by Captain Ahab, who seeks revenge on the giant white sperm whale Moby Dick.",
     "publishYear": 1851,
     "rating": 4.4,
-    "price": 24.0,
-    "discount": 10.0,
+    "price": 24,
+    "discount": 10,
     "discountPrice": 21.6,
-    "featured": true
+    "featured": true,
+    "coverPalette": "[\"#daba98\",\"#b4a088\",\"#1a3b37\",\"#ab9b85\"]"
   },
   {
     "id": 7,
@@ -90,10 +96,11 @@
     "description": "The story of Holden Caulfield's experiences in New York City after being expelled from prep school.",
     "publishYear": 1951,
     "rating": 4.9,
-    "price": 19.0,
-    "discount": 0.0,
-    "discountPrice": 19.0,
-    "topSellers": true
+    "price": 19,
+    "discount": 0,
+    "discountPrice": 19,
+    "topSellers": true,
+    "coverPalette": "[\"#b4311b\",\"#ac4f42\",\"#c7af9d\",\"#ac412e\"]"
   },
   {
     "id": 8,
@@ -104,9 +111,10 @@
     "description": "The story of the strong-willed orphan Jane Eyre and her love for Mr. Rochester.",
     "publishYear": 1847,
     "rating": 4.7,
-    "price": 23.0,
-    "discount": 0.0,
-    "discountPrice": 23.0
+    "price": 23,
+    "discount": 0,
+    "discountPrice": 23,
+    "coverPalette": "[\"#d1c395\",\"#d7ca9e\",\"#d0c399\",\"#d0c396\"]"
   },
   {
     "id": 9,
@@ -117,9 +125,10 @@
     "description": "The psychological thriller of Raskolnikov, a young ex-law student who commits a heinous crime and tries to justify it.",
     "publishYear": 1866,
     "rating": 4.9,
-    "price": 27.0,
-    "discount": 0.0,
-    "discountPrice": 27.0
+    "price": 27,
+    "discount": 0,
+    "discountPrice": 27,
+    "coverPalette": "[\"#ad3120\",\"#cc3e2b\",\"#b73c29\",\"#b2422c\"]"
   },
   {
     "id": 10,
@@ -130,9 +139,10 @@
     "description": "The story of a young man, Dorian Gray, who remains young and handsome while his portrait ages and shows the effects of his moral corruption.",
     "publishYear": 1890,
     "rating": 4.8,
-    "price": 22.0,
-    "discount": 0.0,
-    "discountPrice": 22.0
+    "price": 22,
+    "discount": 0,
+    "discountPrice": 22,
+    "coverPalette": "[\"#c0a47c\",\"#c5a67d\",\"#c3a479\",\"#b59971\"]"
   },
   {
     "id": 11,
@@ -143,9 +153,10 @@
     "description": "The prelude to 'The Lord of the Rings,' following the journey of the hobbit Bilbo Baggins.",
     "publishYear": 1937,
     "rating": 4.8,
-    "price": 18.0,
-    "discount": 0.0,
-    "discountPrice": 18.0
+    "price": 18,
+    "discount": 0,
+    "discountPrice": 18,
+    "coverPalette": "[\"#626d63\",\"#67746a\",\"#616d64\",\"#616859\"]"
   },
   {
     "id": 12,
@@ -156,9 +167,10 @@
     "description": "The multi-generational story of the Buendía family in the fictional town of Macondo, blending magical and realist elements.",
     "publishYear": 1967,
     "rating": 4.9,
-    "price": 28.0,
-    "discount": 0.0,
-    "discountPrice": 28.0
+    "price": 28,
+    "discount": 0,
+    "discountPrice": 28,
+    "coverPalette": "[\"#c7bcaf\",\"#bdb0a1\",\"#867a5d\",\"#aea295\"]"
   },
   {
     "id": 13,
@@ -169,9 +181,10 @@
     "description": "The story of an aging nobleman who, driven mad by reading too many chivalric romances, sets out to revive chivalry under the name Don Quixote.",
     "publishYear": 1605,
     "rating": 4.6,
-    "price": 25.0,
-    "discount": 0.0,
-    "discountPrice": 25.0
+    "price": 25,
+    "discount": 0,
+    "discountPrice": 25,
+    "coverPalette": "[\"#f9f9f9\",\"#fbfbfb\",\"#ebebeb\",\"#f7f7f7\"]"
   },
   {
     "id": 14,
@@ -182,9 +195,10 @@
     "description": "The tragic story of the aristocrat Anna Karenina and her affair with the affluent Count Vronsky.",
     "publishYear": 1877,
     "rating": 4.8,
-    "price": 26.0,
-    "discount": 0.0,
-    "discountPrice": 26.0
+    "price": 26,
+    "discount": 0,
+    "discountPrice": 26,
+    "coverPalette": "[\"#ffffff\",\"#fdfdfd\",\"#ffffff\",\"#fdfdfd\"]"
   },
   {
     "id": 15,
@@ -195,9 +209,10 @@
     "description": "A historical novel that chronicles the history of the French invasion of Russia and the impact of the Napoleonic era on Tsarist society through the stories of five Russian aristocratic families.",
     "publishYear": 1869,
     "rating": 4.9,
-    "price": 30.0,
-    "discount": 0.0,
-    "discountPrice": 30.0
+    "price": 30,
+    "discount": 0,
+    "discountPrice": 30,
+    "coverPalette": "[\"#fbfbfb\",\"#f6f6f6\",\"#f6f6f6\",\"#f4f4f4\"]"
   },
   {
     "id": 16,
@@ -208,9 +223,10 @@
     "description": "The passionate and tragic love story of Heathcliff and Catherine Earnshaw, set on the Yorkshire moors.",
     "publishYear": 1847,
     "rating": 4.6,
-    "price": 20.0,
-    "discount": 0.0,
-    "discountPrice": 20.0
+    "price": 20,
+    "discount": 0,
+    "discountPrice": 20,
+    "coverPalette": "[\"#e3d5ba\",\"#e4d6bb\",\"#e8dabe\",\"#e6d8bd\"]"
   },
   {
     "id": 17,
@@ -221,10 +237,11 @@
     "description": "The story of Victor Frankenstein and the creature he brings to life, exploring themes of ambition and responsibility.",
     "publishYear": 1818,
     "rating": 4.7,
-    "price": 22.0,
-    "discount": 0.0,
-    "discountPrice": 22.0,
-    "topSellers": true
+    "price": 22,
+    "discount": 0,
+    "discountPrice": 22,
+    "topSellers": true,
+    "coverPalette": "[\"#faedd9\",\"#f7e8cf\",\"#f4e4ca\",\"#faefd9\"]"
   },
   {
     "id": 18,
@@ -235,9 +252,10 @@
     "description": "The philosophical novel exploring faith, doubt, and morality through the story of the Karamazov family.",
     "publishYear": 1880,
     "rating": 4.8,
-    "price": 27.0,
-    "discount": 0.0,
-    "discountPrice": 27.0
+    "price": 27,
+    "discount": 0,
+    "discountPrice": 27,
+    "coverPalette": "[\"#dcdcdc\",\"#e2e2e2\",\"#cecece\",\"#e6e6e6\"]"
   },
   {
     "id": 19,
@@ -248,9 +266,10 @@
     "description": "The science fiction novel about an alien invasion of Earth.",
     "publishYear": 1898,
     "rating": 4.6,
-    "price": 20.0,
-    "discount": 5.0,
-    "discountPrice": 19.0
+    "price": 20,
+    "discount": 5,
+    "discountPrice": 19,
+    "coverPalette": "[\"#c3b5a5\",\"#c2b7a8\",\"#c2b6a7\",\"#af9e8a\"]"
   },
   {
     "id": 20,
@@ -261,9 +280,10 @@
     "description": "The epic poem following the Greek hero Odysseus on his journey home from the Trojan War.",
     "publishYear": 1614,
     "rating": 4.4,
-    "price": 15.0,
-    "discount": 10.0,
-    "discountPrice": 13.5
+    "price": 15,
+    "discount": 10,
+    "discountPrice": 13.5,
+    "coverPalette": "[\"#b6af9d\",\"#e7dac6\",\"#d2c5aa\",\"#979178\"]"
   },
   {
     "id": 21,
@@ -274,9 +294,10 @@
     "description": "The story of Edmond Dantès, a young sailor falsely imprisoned who escapes and seeks revenge.",
     "publishYear": 1844,
     "rating": 3.9,
-    "price": 26.0,
-    "discount": 0.0,
-    "discountPrice": 26.0
+    "price": 26,
+    "discount": 0,
+    "discountPrice": 26,
+    "coverPalette": "[\"#baa69c\",\"#bba498\",\"#d9c7b4\",\"#bba396\"]"
   },
   {
     "id": 22,
@@ -287,10 +308,11 @@
     "description": "The first part of Dante's Divine Comedy, depicting Dante's journey through Hell, guided by the ancient Roman poet Virgil.",
     "publishYear": 1320,
     "rating": 4.6,
-    "price": 18.0,
-    "discount": 0.0,
-    "discountPrice": 18.0,
-    "topSellers": true
+    "price": 18,
+    "discount": 0,
+    "discountPrice": 18,
+    "topSellers": true,
+    "coverPalette": "[\"#585950\",\"#5b5b4f\",\"#beb79c\",\"#626258\"]"
   },
   {
     "id": 23,
@@ -301,9 +323,10 @@
     "description": "The story of Jean Valjean, an ex-convict who seeks redemption while pursued by the relentless Inspector Javert.",
     "publishYear": 1862,
     "rating": 4.8,
-    "price": 29.0,
-    "discount": 0.0,
-    "discountPrice": 29.0
+    "price": 29,
+    "discount": 0,
+    "discountPrice": 29,
+    "coverPalette": "[\"#a2804f\",\"#ab874f\",\"#99815f\",\"#574734\"]"
   },
   {
     "id": 24,
@@ -314,10 +337,11 @@
     "description": "The novella tells the story of Gregor Samsa, who wakes one morning to find himself transformed into a giant insect-like creature.",
     "publishYear": 1915,
     "rating": 4.4,
-    "price": 17.0,
-    "discount": 10.0,
+    "price": 17,
+    "discount": 10,
     "discountPrice": 15.3,
-    "featured": true
+    "featured": true,
+    "coverPalette": "[\"#4d4945\",\"#24201e\",\"#2b2926\",\"#272321\"]"
   },
   {
     "id": 25,
@@ -328,9 +352,10 @@
     "description": "The satirical travel narrative of Lemuel Gulliver and his encounters with strange civilizations and societies.",
     "publishYear": 1726,
     "rating": 4.5,
-    "price": 20.0,
-    "discount": 0.0,
-    "discountPrice": 20.0
+    "price": 20,
+    "discount": 0,
+    "discountPrice": 20,
+    "coverPalette": "[\"#dfd6c8\",\"#c5b399\",\"#cebea7\",\"#dfdacf\"]"
   },
   {
     "id": 26,
@@ -341,9 +366,10 @@
     "description": "A portrait of the lives of the residents of the fictitious English town of Middlemarch.",
     "publishYear": 1871,
     "rating": 4.7,
-    "price": 24.0,
-    "discount": 5.0,
-    "discountPrice": 22.8
+    "price": 24,
+    "discount": 5,
+    "discountPrice": 22.8,
+    "coverPalette": "[\"#daccb2\",\"#e3d8c7\",\"#e0d3bf\",\"#d9cab0\"]"
   },
   {
     "id": 27,
@@ -354,9 +380,10 @@
     "description": "The Gothic horror novel that tells the story of Count Dracula's attempt to move from Transylvania to England so he may find new blood and spread the undead curse.",
     "publishYear": 1897,
     "rating": 3.8,
-    "price": 26.0,
-    "discount": 0.0,
-    "discountPrice": 26.0
+    "price": 26,
+    "discount": 0,
+    "discountPrice": 26,
+    "coverPalette": "[\"#e8ae3e\",\"#ebbe48\",\"#e7c145\",\"#e6b948\"]"
   },
   {
     "id": 28,
@@ -367,9 +394,10 @@
     "description": "The story of Huck Finn's adventures on the Mississippi River with the runaway slave Jim.",
     "publishYear": 1884,
     "rating": 4.2,
-    "price": 22.0,
-    "discount": 5.0,
+    "price": 22,
+    "discount": 5,
     "discountPrice": 20.9,
-    "topSellers": true
+    "topSellers": true,
+    "coverPalette": "[\"#455f44\",\"#455a42\",\"#4b6044\",\"#4a5832\"]"
   }
 ]

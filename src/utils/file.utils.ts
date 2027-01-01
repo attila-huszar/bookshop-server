@@ -1,4 +1,8 @@
-import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import {
+  GetObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3'
 import { env } from '@/config/env'
 import { Folder } from '@/types/enums'
 import { prepareImage } from './image.utils'
@@ -18,6 +22,16 @@ export function storedImageUrl(key: string): string {
   return `https://s3.${env.awsRegion}.amazonaws.com/${env.awsBucket}/${encodedKey}`
 }
 
+function createS3Client(): S3Client {
+  return new S3Client({
+    region: env.awsRegion!,
+    credentials: {
+      accessKeyId: env.awsAccessKeyId!,
+      secretAccessKey: env.awsSecretAccessKey!,
+    },
+  })
+}
+
 export const uploadFile = async (
   file: File,
   folder: Folder,
@@ -26,13 +40,7 @@ export const uploadFile = async (
 
   try {
     const key = `${imageStoragePrefix(folder)}${crypto.randomUUID()}.webp`
-    const client = new S3Client({
-      region: env.awsRegion!,
-      credentials: {
-        accessKeyId: env.awsAccessKeyId!,
-        secretAccessKey: env.awsSecretAccessKey!,
-      },
-    })
+    const client = createS3Client()
 
     await client.send(
       new PutObjectCommand({
@@ -50,4 +58,25 @@ export const uploadFile = async (
       cause: error,
     })
   }
+}
+
+/** Read a stored image's bytes from the configured bucket, addressed by its public URL. */
+export async function fetchStoredImage(url: string): Promise<Uint8Array> {
+  const { pathname } = new URL(url)
+  const prefix = `/${env.awsBucket}/`
+
+  if (!pathname.startsWith(prefix)) {
+    throw new Error('Image URL does not belong to the configured bucket')
+  }
+
+  const key = decodeURIComponent(pathname.slice(prefix.length))
+  const result = await createS3Client().send(
+    new GetObjectCommand({ Bucket: env.awsBucket!, Key: key }),
+  )
+
+  if (!result.Body) {
+    throw new Error(`Stored image ${key} has no body`)
+  }
+
+  return result.Body.transformToByteArray()
 }

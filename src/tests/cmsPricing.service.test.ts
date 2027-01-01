@@ -11,6 +11,7 @@ const book: Book = {
   authorId: 1,
   genre: 'Fiction',
   imgUrl: 'https://bookshop.test/cover.webp',
+  coverPalette: null,
   description: 'An example description',
   publishYear: 2026,
   rating: 5,
